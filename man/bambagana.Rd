@@ -39,7 +39,9 @@ The function does not change the statistical methods or
 their returned objects. Default printing is designed for
 interactive console use. Setting \code{display = FALSE}
 is useful in scripts and for retrieving results without
-console output.
+console output. The interface's informational messages can also be suppressed
+with \code{suppressMessages(bambagana("mean", x))}. Directly calling
+\code{print()} on an object remains an explicit printing operation.
 }
 \value{
 For statistical analyses, the original result from the
