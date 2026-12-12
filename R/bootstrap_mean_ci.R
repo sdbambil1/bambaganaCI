@@ -29,7 +29,9 @@
 #' intervals also showed departures from nominal coverage in some settings.
 #' These results do not establish a universally preferable method.
 #' Correct implementation and successful computation do not guarantee
-#' nominal coverage. See the README for the study settings and results.
+#' nominal coverage. A separate 4,000-dataset experiment with its design and
+#' results is documented in `vignette("bootstrap-mean", package = "bambaganaCI")`.
+#' The 10,000-dataset study is distinct from that experiment.
 #' @return A bootmean_ci object with estimate, lower, upper, bootstrap_means,
 #' n, B, conf, method, bootstrap_se, and diagnostics. The original four fields remain.
 #' @examples
