@@ -63,3 +63,28 @@ testthat::test_that("methods and invalid tasks behave correctly", {
   )
 })
 
+
+testthat::test_that("informational output follows R condition conventions", {
+  x <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)
+  reference <- mean_t_ci(x)
+
+  silent <- capture.output(
+    result <- suppressMessages(bambagana("mean", x)),
+    type = "output"
+  )
+  testthat::expect_length(silent, 0L)
+  testthat::expect_identical(result, reference)
+
+  messages <- capture.output(
+    bambagana("mean", x),
+    type = "message"
+  )
+  testthat::expect_true(any(grepl("Confidence interval:", messages,
+                                 fixed = TRUE)))
+
+  output <- capture.output(
+    quiet_result <- bambagana("mean", x, display = FALSE)
+  )
+  testthat::expect_length(output, 0L)
+  testthat::expect_identical(quiet_result, reference)
+})
