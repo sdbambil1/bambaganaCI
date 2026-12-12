@@ -81,6 +81,8 @@ mean_difference_ci <- function(x, y, conf = 0.95, var_equal = FALSE) {
   invisible(x)
 }
 
+#' @export
+#' @noRd
 print.bambagana_comparison_test <- function(x, digits = 4L, details = FALSE, ...) {
     if (!is.logical(details) || length(details) != 1L || is.na(details)) 
         stop("details must be TRUE or FALSE.")
@@ -97,6 +99,8 @@ print.bambagana_comparison_test <- function(x, digits = 4L, details = FALSE, ...
     .bc_console_print(x, digits, TRUE)
 }
 
+#' @export
+#' @noRd
 print.bambagana_comparison_ci <- function(x, digits = 4L, details = FALSE, ...) {
     if (!is.logical(details) || length(details) != 1L || is.na(details)) 
         stop("details must be TRUE or FALSE.")

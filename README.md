@@ -2,7 +2,7 @@
 
 **Confidence intervals and classical statistical inference in R**
 
-**Version 0.3.4** · 40 statistical functions · 43 public exports
+**Development version 0.3.6** · 40 statistical functions · 43 public exports
 
 **Authors:** Silas Bambil and Yasmeen Babagana. Both authors contributed equally to the original project.
 
@@ -33,7 +33,7 @@ remotes::install_github("sdbambil1/bambaganaCI", ref = "v0.3.4")
 library(bambaganaCI)
 ```
 
-This GitHub release is separate from CRAN publication. **The package has not been accepted by or submitted to CRAN.**
+The public GitHub release is v0.3.4. Version 0.3.5 addresses CRAN's first-review comments and is preserved as a separate resubmission candidate. Version 0.3.6 consolidates subsequent maintenance improvements; its validation is tracked in GitHub Actions. **No CRAN acceptance or publication is claimed.**
 
 ## Examples
 
@@ -58,9 +58,22 @@ Bootstrap inference for the population mean ordinarily assumes independent, iden
 
 ## Validation
 
-The exact v0.3.4 source archive passed `R CMD check --as-cran` with no errors or warnings on macOS R 4.4.1, Windows R-devel (Winbuilder), and Ubuntu Linux R 4.6.2. The Linux run reported one expected `New submission` NOTE. Local macOS checks reported an additional system-time verification NOTE. The Windows R-release result has not been independently verified. Technical checks do not guarantee coverage under every data-generating process.
+Version 0.3.5 was built and checked on Ubuntu Linux with R 4.6.2 using `R CMD check --as-cran --no-manual`: 0 errors, 0 warnings, and 1 NOTE (`New submission`). Separate GitHub Actions checks also passed on Ubuntu and Windows. The earlier v0.3.4 release was evaluated on macOS, Windows R-devel, and Linux. The final v0.3.5 archive has not been independently verified on macOS or Windows R-release under CRAN's infrastructure. Technical checks do not guarantee nominal coverage under all data-generating processes.
 
-Linux validation: https://github.com/sdbambil1/bambaganaCI/actions/runs/43519880509
+[Version 0.3.5 validation run](https://github.com/sdbambil1/bambaganaCI/actions/runs/48983971616)
+
+## Console output and reusable results
+
+`bambagana()` returns the underlying statistical result. By default it displays an explanatory summary; use `display = FALSE` when assigning results programmatically. Informational output can also be suppressed through standard R conditions:
+
+```r
+scores <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)
+result <- bambagana("confidence interval", scores, display = FALSE)
+quiet_result <- suppressMessages(bambagana("confidence interval", scores))
+stopifnot(identical(result, quiet_result))
+```
+
+Directly printing a result with `print(result)` is intentionally a display operation.
 
 ## License and acknowledgements
 

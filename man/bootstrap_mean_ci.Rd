@@ -54,7 +54,9 @@ normal populations at sample sizes 30 and 100. Basic and normal
 intervals also showed departures from nominal coverage in some settings.
 These results do not establish a universally preferable method.
 Correct implementation and successful computation do not guarantee
-nominal coverage. See the README for the study settings and results.
+nominal coverage. A separate 4,000-dataset experiment with its design and
+results is documented in \code{vignette("bootstrap-mean", package = "bambaganaCI")}.
+The 10,000-dataset study is distinct from that experiment.
 }
 
 \examples{
