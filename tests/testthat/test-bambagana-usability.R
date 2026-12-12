@@ -49,7 +49,7 @@ testthat::test_that(
     x <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)
 
     text <- capture.output(
-      result <- bambagana("mean", x)
+      result <- bambagana("mean", x), type = "message"
     )
 
     testthat::expect_true(
@@ -89,7 +89,7 @@ testthat::test_that(
         "test mean",
         x,
         mu = 70
-      )
+      ), type = "message"
     )
 
     testthat::expect_true(
