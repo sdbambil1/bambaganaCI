@@ -68,12 +68,7 @@ mean_difference_ci <- function(x, y, conf = 0.95, var_equal = FALSE) {
     cat('Null difference: ', fmt(x$null.value),
         ' | Alternative: ', x$alternative, '\n', sep = '')
 
-    if (is.finite(x$p.value)) {
-      cat(if (x$p.value < .05)
-        'Interpretation: Evidence against the stated null hypothesis at the 5% level.\n'
-      else
-        'Interpretation: Insufficient evidence to reject the stated null hypothesis at the 5% level.\n')
-    }
+
   }
 
   cat('Method: ', x$method, '\n', sep = '')

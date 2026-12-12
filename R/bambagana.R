@@ -591,7 +591,7 @@
     invisible(z)
   }
 
-  display_mean_comparison_interpretation <- function(z, conf) {
+  display_mean_comparison_interpretation <- function(z) {
 
     estimates <- as.numeric(z$estimate)
 
@@ -628,41 +628,6 @@
       .bc_emit("The two groups have equal sample means.\n")
     }
 
-    alpha <- 1 - conf
-    p <- as.numeric(z$p.value)[1L]
-
-    if (length(p) != 1L || !is.finite(p)) {
-      return(invisible(z))
-    }
-
-    if (identical(z$alternative, "two.sided")) {
-
-      if (p < alpha) {
-
-        .bc_emit(
-          "The test provides evidence that the ",
-          "population means differ.\n",
-          sep = ""
-        )
-
-      } else {
-
-        .bc_emit(
-          "The test does not provide sufficient ",
-          "evidence that the population means differ.\n",
-          sep = ""
-        )
-      }
-
-    } else {
-
-      .bc_emit(
-        "The statistical conclusion concerns the ",
-        "specified one-sided alternative.\n",
-        sep = ""
-      )
-    }
-
     invisible(z)
   }
 
@@ -683,7 +648,7 @@
     display_proportions(result, task, x, y, conf)
 
   } else if (task %in% c(
-    "test mean", "regression", "anova", "correlation"
+    "test mean", "test two means", "regression", "anova", "correlation"
   )) {
 
     display_title <- if (task == "correlation") {
@@ -693,7 +658,8 @@
     }
 
     .bc_emit_view(
-      bambagana_show(result, title = display_title)
+      bambagana_show(result, title = display_title,
+        alpha = if (task %in% c("test mean", "test two means")) 1 - conf else NULL)
     )
 
   } else {
@@ -704,7 +670,7 @@
   }
 
   if (task == "test two means") {
-    display_mean_comparison_interpretation(result, conf)
+    display_mean_comparison_interpretation(result)
   }
 
   invisible(result)
@@ -739,6 +705,11 @@
 #' Use bambagana("methods") or bambagana("help") for common analyses.
 #' For proportions, c(65, 100) represents 65 successes in 100 trials.
 #' For paired observations, supply vectors in corresponding order.
+#'
+#' For the one- and two-sample mean test commands, the printed significance
+#' threshold is one minus the requested confidence level. Use
+#' bambagana_show() on the result to supply a separate threshold or omit
+#' a verdict.
 #'
 #' Use display = FALSE to suppress interface messages while retrieving results.
 #' Alternatively, suppressMessages() suppresses informational messages but

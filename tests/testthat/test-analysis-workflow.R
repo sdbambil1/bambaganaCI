@@ -158,3 +158,53 @@ test_that("enumeration reproduces the sparse independent-binomial comparison", {
   }
   expect_equal(unname(totals), c(0.458453994621, 0.999873974778), tolerance = 1e-10)
 })
+
+test_that("the legacy two-means display has one verdict at the requested level", {
+  x <- 1:5; y <- x + 2.6
+  output <- testthat::capture_messages(
+    z <- bambagana("test two means", x, y, conf = .99))
+  expect_equal(z$p.value, .03161781156453, tolerance = 1e-12)
+  expect_equal(sum(grepl("Conclusion:", output, fixed = TRUE)), 1L)
+  expect_true(any(grepl("Insufficient evidence that the population means differ at the 1% level", output)))
+  expect_false(any(grepl("at the 5% level", output, fixed = TRUE)))
+  expect_false(any(grepl("Conclusion:", capture.output(bambagana_show(z)), fixed = TRUE)))
+})
+
+test_that("sensitivity records different samples without exposing row identities", {
+  d <- paired_fixture()
+  x <- check_fixture(d)
+  y <- bambagana_check(d, "paired_mean", "score", id = "person",
+    time = "visit", occasions = c("before", "after"),
+    include = d$person != "04", inclusion_rule = "Exclude flagged pair")
+  out <- bambagana_sensitivity(x, y, "paired_t")
+  expect_identical(x$audit$input_fingerprint, y$audit$input_fingerprint)
+  expect_identical(unname(out$retained_rows), c(6L, 2L, 0L))
+  expect_equal(out$table$rows_used, c(8, 6))
+  expect_equal(out$table$rows_excluded, c(0, 2))
+  expect_equal(unname(out$change["estimate"]), -.5)
+  expect_true(all(nzchar(x$methods$assumptions)))
+  expect_false("retained_rows" %in% names(out$primary$audit))
+  d$score[8] <- 90
+  expect_error(bambagana_sensitivity(x, check_fixture(d), "paired_t"), "same input data")
+  expect_error(bambagana_check(d, "paired_mean", "score", id = "person",
+    time = "visit", occasions = c("before", "after"), include = d$person != "04"),
+    "inclusion rule")
+})
+
+test_that("Newcombe bounds agree with independent score inversion across designs", {
+  grid <- data.frame(s1 = c(0, 0, 2, 10, 4, 7, 19, 110),
+                     n1 = c(10, 10, 11, 10, 12, 25, 20, 500),
+                     s2 = c(0, 2, 3, 10, 20, 14, 29, 190),
+                     n2 = c(10, 17, 13, 10, 32, 25, 30, 1000))
+  for (i in seq_len(nrow(grid))) for (cl in c(.90, .95, .99)) {
+    z <- grid[i, ]; p <- z$s1/z$n1; q <- z$s2/z$n2
+    a <- suppressWarnings(stats::prop.test(z$s1, z$n1, conf.level = cl,
+                                           correct = FALSE)$conf.int)
+    b <- suppressWarnings(stats::prop.test(z$s2, z$n2, conf.level = cl,
+                                           correct = FALSE)$conf.int)
+    ref <- p - q + c(-sqrt((p - a[1])^2 + (b[2] - q)^2),
+                     sqrt((a[2] - p)^2 + (q - b[1])^2))
+    res <- proportion_difference_ci(z$s1, z$n1, z$s2, z$n2, cl, method = "newcombe")
+    expect_equal(c(res$lower, res$upper), ref, tolerance = 1e-12)
+  }
+})

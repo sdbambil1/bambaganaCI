@@ -1,11 +1,13 @@
 # bambaganaCI — Release Notes
 
-## Development version
+## 0.3.8
 
 - Added a checked workflow for data frames and CSV files, with declared column roles and participant matching by ID and occasion.
 - Added an exact conditional test for paired binary outcomes, a Newcombe option for independent proportion differences, and an explicit diagnostic for undefined two-proportion chi-square tests.
 - Added method comparisons, result tables, interval plots and audit records. The existing direct analysis functions remain available.
 - Made the threshold used for printed test conclusions configurable.
+- Compared explicit inclusion rules on the same dataset and retained method-specific assumptions, reproducibility metadata and input fingerprints.
+- Used one significance threshold for mean-test display and omitted a verdict when no threshold was supplied to the general formatter.
 
 ## 0.3.7
 

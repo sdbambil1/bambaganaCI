@@ -23,15 +23,33 @@ file <- tempfile(fileext = '.csv')
 utils::write.csv(scores, file, row.names = FALSE)
 data <- bambagana_read(file, source = 'Illustrative scores')
 unlink(file)
-checked <- bambagana_check(data, design = 'paired_mean', outcome = 'score',
+checked_scores <- bambagana_check(data, design = 'paired_mean', outcome = 'score',
   id = 'participant', time = 'visit', occasions = c('before', 'after'))
-checked$methods
-fit <- bambagana_analyse(checked, method = 'paired_t')
+checked_scores$methods
+fit <- bambagana_analyse(checked_scores, method = 'paired_t')
 fit$table
 fit$audit[c('read', 'excluded', 'used', 'n', 'contrast')]
 ```
 
 The estimated change is 2.5 score points. Report the interval in score points and the number of complete pairs. Missing outcomes or unmatched records stop the default workflow. If complete-pair analysis is appropriate for the question, request it with `missing = 'omit'`; the audit reports how many rows and pairs were excluded. Missing IDs and duplicate ID/occasion cells stop regardless of the missing-outcome policy.
+
+## Sensitivity to a declared inclusion rule
+
+Suppose one follow-up was flagged by a rule written before examining the scores. Compare the analysis that retains that pair with one that excludes **both** of its rows. This is a sensitivity comparison, not a rule for discarding inconvenient observations.
+
+```{r}
+keep <- scores$participant != '04'
+restricted <- bambagana_check(data, 'paired_mean', 'score',
+  id = 'participant', time = 'visit', occasions = c('before', 'after'),
+  include = keep, inclusion_rule = 'Exclude the flagged pair')
+sensitivity <- bambagana_sensitivity(checked_scores, restricted, 'paired_t')
+sensitivity$table
+sensitivity$change
+sensitivity$retained_rows
+```
+
+Both analyses use the same data source, method and contrast. The comparison reports how many rows overlap; it does not disclose their IDs or positions.
+
 
 ## Independent binary outcomes
 
@@ -65,6 +83,20 @@ The bootstrap methods share resamples in this comparison. The plot uses the save
 ## Paired binary outcomes
 
 Declare the event, participant and occasion as above and use design `paired_proportion` with method `exact_mcnemar`. The test conditions on the number of discordant pairs. It compares the two directions of change, and the reported effect is the observed after-minus-before difference in proportions. This workflow does not return a confidence interval for that paired risk difference. If no participants switch, the result reports no discordant pairs and does not issue a verdict. To interpret a p-value against a prespecified threshold, pass `alpha`.
+
+```{r}
+binary <- data.frame(id = rep(seq_len(6), 2),
+  visit = rep(c('before', 'after'), each = 6),
+  answer = c(1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1))
+checked_binary <- bambagana_check(binary, 'paired_proportion', 'answer',
+  id = 'id', time = 'visit', occasions = c('before', 'after'),
+  event = 1, non_event = 0)
+paired_binary <- bambagana_analyse(checked_binary, 'exact_mcnemar', alpha = .01)
+paired_binary$table
+```
+
+Three participants switched to the event and one switched away from it. The exact test uses those four discordant pairs. The observed change is 2/6, and the p-value is 0.625. At the declared 1% threshold, do not reject the null of equally likely switch directions.
+
 
 ## Sharing results
 

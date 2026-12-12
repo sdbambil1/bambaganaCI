@@ -37,6 +37,11 @@ Use bambagana("methods") or bambagana("help") for common analyses.
 For proportions, c(65, 100) represents 65 successes in 100 trials.
 For paired observations, supply vectors in corresponding order.
 
+For the one- and two-sample mean test commands, the printed significance
+threshold is one minus the requested confidence level. Use
+bambagana_show() on the result to supply a separate threshold or omit
+a verdict.
+
 Use display = FALSE to suppress interface messages while retrieving results.
 Alternatively, suppressMessages() suppresses informational messages but
 retains warnings and errors. Explicit printing or automatic printing of a

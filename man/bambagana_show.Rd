@@ -9,7 +9,7 @@ bambagana_show(
   details = FALSE,
   digits = 4L,
   title = NULL,
-  alpha = 0.05
+  alpha = NULL
 )
 }
 \arguments{
@@ -38,7 +38,7 @@ Standard R print methods are not overwritten. Statistical calculations
 and original result structures are unchanged.
 
 The optional test conclusion uses the requested significance threshold.
-The 5 percent default preserves the original display; use NULL to omit it.
+Omit alpha to display the p-value without printing a test verdict.
 No test is recomputed.
 }
 \examples{

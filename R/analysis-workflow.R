@@ -41,6 +41,32 @@ bambagana_read <- function(input, source = NULL) {
   structure(list(data = d, source = label, csv = from_file), class = "bambagana_data")
 }
 
+# The md5 is a content identifier, not a security credential. Only the
+# digest leaves this function; no observations appear in the audit.
+.bc_input_fingerprint <- function(x) {
+  path <- tempfile("bambagana-fingerprint-")
+  on.exit(unlink(path))
+  writeBin(serialize(x, NULL, version = 2L), path)
+  unname(as.character(tools::md5sum(path)))
+}
+
+.bc_workflow_assumptions <- function(method) {
+  switch(method,
+    t = "Independent observations; exact under normal sampling with positive variance",
+    percentile = "Independent, identically distributed observations; resampling must represent the sample variation",
+    basic = "Independent, identically distributed observations; resampling must represent the sample variation",
+    normal = "Independent, identically distributed observations; assess the normal approximation to the sampling distribution",
+    bca = "Independent, identically distributed observations with a nondegenerate bootstrap and jackknife",
+    welch = "Independent groups and observations; no equal-variance assumption; degrees of freedom are approximate",
+    pooled = "Independent normal groups with a common positive variance for exact inference",
+    paired_t = "Independent pairs; exact under normal sampling of the within-pair differences with positive variance",
+    wilson = "Independent Bernoulli trials with a common event probability; approximate score coverage",
+    exact = "Independent Bernoulli trials with a common event probability; conservative exact interval",
+    newcombe = "Two independent binomial groups; approximate score interval for the risk difference",
+    legacy = "Two independent binomial groups and adequate counts for a normal approximation",
+    exact_mcnemar = "Independent pairs; under the null the two directions of discordance are equally likely")
+}
+
 .bc_workflow_methods <- function(design) {
   switch(design,
     one_mean = c(t = "One-sample t interval",
@@ -68,6 +94,10 @@ bambagana_read <- function(input, source = NULL) {
 #' @param occasions Two occasion labels in order (second minus first).
 #' @param event,non_event Distinct declared labels for binary outcomes.
 #' @param missing Whether to stop or explicitly omit incomplete cases or pairs.
+#' @param include Optional logical vector with one nonmissing value per input row.
+#'   FALSE marks a row excluded by the declared inclusion rule.
+#' @param inclusion_rule Description of the inclusion rule, required when
+#'   include excludes any row.
 #' @param sampling Declare independent units (independent pairs for paired data).
 #'   Clustered, survey and other repeated-measure designs are not supported.
 #' @return Checked inputs, eligible methods and an audit record.
@@ -75,7 +105,8 @@ bambagana_read <- function(input, source = NULL) {
 bambagana_check <- function(data, design, outcome, group = NULL, groups = NULL,
                             id = NULL, time = NULL, occasions = NULL,
                             event = NULL, non_event = NULL, missing = c("error", "omit"),
-                            sampling = c("independent_units", "clustered", "survey", "repeated")) {
+                            sampling = c("independent_units", "clustered", "survey", "repeated"),
+                            include = NULL, inclusion_rule = NULL) {
   designs <- c("one_mean", "independent_means", "paired_mean", "one_proportion",
                "independent_proportions", "paired_proportion")
   if (length(design) != 1L || is.na(design) || !design %in% designs) {
@@ -88,6 +119,17 @@ bambagana_check <- function(data, design, outcome, group = NULL, groups = NULL,
   }
   if (!inherits(data, "bambagana_data")) data <- bambagana_read(data)
   d <- data$data
+  read <- nrow(d)
+  fingerprint <- .bc_input_fingerprint(d)
+  if (is.null(include)) include <- rep(TRUE, read)
+  if (!is.logical(include) || !is.null(dim(include)) || length(include) != read || anyNA(include))
+    stop("include must contain one nonmissing logical value per input row.", call. = FALSE)
+  if (is.null(inclusion_rule) && all(include)) inclusion_rule <- "All input rows"
+  if (!is.character(inclusion_rule) || length(inclusion_rule) != 1L ||
+      is.na(inclusion_rule) || !nzchar(trimws(inclusion_rule)))
+    stop("Describe the inclusion rule explicitly.", call. = FALSE)
+  positions <- which(include)
+  d <- d[positions, , drop = FALSE]
   paired <- design %in% c("paired_mean", "paired_proportion")
   grouped <- design %in% c("independent_means", "independent_proportions")
   binary <- endsWith(design, "proportion") || endsWith(design, "proportions")
@@ -160,6 +202,7 @@ bambagana_check <- function(data, design, outcome, group = NULL, groups = NULL,
     if (incomplete && missing == "error")
       stop("Incomplete or unmatched pairs; correct the data or use missing = 'omit'.", call. = FALSE)
     a <- y[ib[keep]]; b <- y[ia[keep]]
+    retained <- positions[c(ia[keep], ib[keep])]
     dropped <- nrow(d) - 2 * length(a)
     contrast <- paste(lev[2], "minus", lev[1])
   } else if (grouped) {
@@ -169,12 +212,14 @@ bambagana_check <- function(data, design, outcome, group = NULL, groups = NULL,
     g <- as.character(g)
     if (any(!g %in% lev)) stop("Unexpected group; subset or correct the data.", call. = FALSE)
     dropped <- sum(no_y)
+    retained <- positions[!no_y]
     a <- y[!no_y & g == lev[1]]
     b <- y[!no_y & g == lev[2]]
     contrast <- paste(lev[1], "minus", lev[2])
   } else {
     a <- y[!no_y]; b <- NULL
     dropped <- sum(no_y)
+    retained <- positions[!no_y]
   }
   if (!paired && dropped && missing == "error")
     stop("Missing outcomes; correct the data or use missing = 'omit'.", call. = FALSE)
@@ -210,15 +255,21 @@ bambagana_check <- function(data, design, outcome, group = NULL, groups = NULL,
     reasons[names(m) == "legacy"] <- "Zero pooled margin: the legacy interval degenerates"
   }
   used <- if (paired) 2L * length(a) else length(a) + length(b)
-  audit <- list(source = data$source, design = design, sampling = sampling,
+  reasons[allowed] <- "Input checks passed for the declared design"
+  audit <- list(source = data$source, input_fingerprint = fingerprint,
+    fingerprint_algorithm = "MD5 of R serialization version 2",
+    design = design, sampling = sampling,
     columns = list(outcome = outcome, group = if (grouped) group, id = id,
                    time = if (paired) time),
     group_order = if (grouped) as.character(groups),
     occasions = if (paired) as.character(occasions),
     event = if (binary) event, non_event = if (binary) non_event,
-    missing_policy = missing, read = nrow(d), used = used, excluded = dropped,
-    missing_outcomes = sum(no_y), incomplete_pairs = incomplete,
-    exclusion_reason = if (!dropped) "None" else if (paired) "Incomplete pairs" else "Missing outcomes",
+    missing_policy = missing, read = read, used = used, excluded = read - used,
+    inclusion_rule = inclusion_rule, excluded_by_rule = sum(!include),
+    excluded_after_rule = dropped,
+    missing_outcomes_after_rule = sum(no_y), incomplete_pairs = incomplete,
+    exclusion_counts = c(inclusion_rule = sum(!include),
+      incomplete_pairs_or_missing_outcomes = dropped),
     n = if (paired) c(pairs = length(a)) else if (grouped)
       c(group_1 = length(a), group_2 = length(b)) else c(observations = length(a)),
     contrast = contrast,
@@ -226,8 +277,11 @@ bambagana_check <- function(data, design, outcome, group = NULL, groups = NULL,
       if (paired) "Pairs must be independent of one another" else "Observations must be independent",
       if (binary) "Check event coding and the binomial model" else "Check the sampling and distributional assumptions of the chosen method",
       if (grouped) "The groups must be independent"))
-  structure(list(a = a, b = b, methods = data.frame(
-    method = names(m), eligible = allowed, reason = reasons), audit = audit),
+  structure(list(a = a, b = b, retained_rows = sort(retained),
+    methods = data.frame(method = names(m), description = unname(m),
+      eligible = allowed, reason = reasons,
+      assumptions = vapply(names(m), .bc_workflow_assumptions, character(1L))),
+    audit = audit),
     class = "bambagana_checked")
 }
 
@@ -347,10 +401,8 @@ bambagana_analyse <- function(checked, method, conf = 0.95, alpha = NULL,
     rng_kind = RNGkind(), shared_resamples = shared) else NULL
   if (design == "paired_proportion") audit$test_null <-
     "The two directions of change are equally likely among discordant pairs"
-  assumption <- if (shared || is_boot) "Ordinary bootstrap assumes independent, identically distributed observations."
-    else if (design == "paired_proportion") "Independent pairs; exact conditional test of symmetry of switches."
-    else unlist(lapply(raw, function(z) z$assumptions), use.names = FALSE)
-  audit$method_assumptions <- unique(assumption)
+  audit$method_assumptions <- stats::setNames(
+    vapply(methods, .bc_workflow_assumptions, character(1L)), methods)
   structure(list(table = tbl, audit = audit, result = raw), class = "bambagana_analysis")
 }
 
@@ -381,4 +433,60 @@ plot.bambagana_analysis <- function(x, ...) {
   graphics::segments(t$lower, k, t$upper, k)
   graphics::points(t$estimate, k, pch = 19)
   invisible(x)
+}
+
+#' Compare prespecified inclusion rules
+#'
+#' @param primary,alternative Two results of bambagana_check() for the same
+#'   input data, design, column roles and contrast.
+#' @param method One method eligible under both rules.
+#' @param conf Confidence level for intervals.
+#' @param alpha Optional significance threshold for a test.
+#' @param B Number of resamples for a bootstrap comparison.
+#' @param seed Explicit seed required for a bootstrap comparison.
+#' @return A list with both analyses, a comparison table, differences (second
+#'   rule minus first), and counts of rows retained by each rule. No row
+#'   identities or row positions appear in the returned comparison.
+#' @details Comparisons describe sensitivity to the declared inclusion and
+#'   missing-data rules. They do not show which rule is preferable. Bootstrap
+#'   draws are reproducible under a supplied seed, but samples with different
+#'   retained rows need not share resampled observations.
+#' @export
+bambagana_sensitivity <- function(primary, alternative, method, conf = 0.95,
+                                   alpha = NULL, B = 2000, seed = NULL) {
+  if (!inherits(primary, "bambagana_checked") ||
+      !inherits(alternative, "bambagana_checked")) {
+    stop("Check both analyses before comparing inclusion rules.", call. = FALSE)
+  }
+  a <- primary$audit; b <- alternative$audit
+  fields <- c("input_fingerprint", "design", "sampling", "columns", "group_order",
+              "occasions", "event", "non_event", "contrast")
+  if (!identical(a[fields], b[fields])) {
+    stop("Comparisons require the same input data, design, column roles and contrast.", call. = FALSE)
+  }
+  if (identical(a$inclusion_rule, b$inclusion_rule) &&
+      identical(a$missing_policy, b$missing_policy) &&
+      !identical(primary$retained_rows, alternative$retained_rows)) {
+    stop("Supply distinct descriptions for the different inclusion rules.", call. = FALSE)
+  }
+  if (identical(a$design, "one_mean") && is.character(method) && length(method) == 1L &&
+      !is.na(method) && method != "t" && is.null(seed)) {
+    stop("Supply a seed for sensitivity comparisons using the bootstrap.", call. = FALSE)
+  }
+  pa <- bambagana_analyse(primary, method, conf, alpha, B, seed)
+  pb <- bambagana_analyse(alternative, method, conf, alpha, B, seed)
+  table <- rbind(pa$table, pb$table)
+  table$analysis <- c("primary", "alternative")
+  table$rule <- c(a$inclusion_rule, b$inclusion_rule)
+  table$missing_policy <- c(a$missing_policy, b$missing_policy)
+  table$rows_used <- c(a$used, b$used)
+  table$rows_excluded <- c(a$excluded, b$excluded)
+  nc <- c("estimate", "lower", "upper", "p.value")
+  change <- vapply(table[nc], function(y) y[2L] - y[1L], numeric(1L))
+  counts <- c(both = length(intersect(primary$retained_rows, alternative$retained_rows)),
+     primary_only = length(setdiff(primary$retained_rows, alternative$retained_rows)),
+     alternative_only = length(setdiff(alternative$retained_rows, primary$retained_rows)))
+  verdict_changed <- if (anyNA(table$decision)) NA else table$decision[1L] != table$decision[2L]
+  list(table = table, change = change, retained_rows = counts, verdict_changed = verdict_changed,
+       primary = pa, alternative = pb)
 }

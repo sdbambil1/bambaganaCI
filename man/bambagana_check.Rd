@@ -16,7 +16,9 @@ bambagana_check(
   event = NULL,
   non_event = NULL,
   missing = c("error", "omit"),
-  sampling = c("independent_units", "clustered", "survey", "repeated")
+  sampling = c("independent_units", "clustered", "survey", "repeated"),
+  include = NULL,
+  inclusion_rule = NULL
 )
 }
 \arguments{
@@ -44,6 +46,12 @@ observation ID column for independent data.}
 
 \item{sampling}{Declare independent units (independent pairs for paired data).
 Clustered, survey and other repeated-measure designs are not supported.}
+
+\item{include}{Optional logical vector with one nonmissing value per input row.
+FALSE marks a row excluded by the declared inclusion rule.}
+
+\item{inclusion_rule}{Description of the inclusion rule, required when
+include excludes any row.}
 }
 \value{
 Checked inputs, eligible methods and an audit record.

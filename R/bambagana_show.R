@@ -16,7 +16,7 @@
 #' and original result structures are unchanged.
 #'
 #' The optional test conclusion uses the requested significance threshold.
-#' The 5 percent default preserves the original display; use NULL to omit it.
+#' Omit alpha to display the p-value without printing a test verdict.
 #' No test is recomputed.
 #' @examples
 #' x <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)
@@ -25,7 +25,7 @@
 #' bambagana_show(result, details = TRUE)
 #' @export
 bambagana_show <- function(result, details = FALSE,
-                           digits = 4L, title = NULL, alpha = 0.05) {
+                           digits = 4L, title = NULL, alpha = NULL) {
 
   if (!is.null(alpha)) .bc_scalar(alpha, "alpha", probability = TRUE)
   level_text <- if (!is.null(alpha)) paste0(format(100 * alpha, trim = TRUE), "%")
@@ -154,7 +154,7 @@ bambagana_show <- function(result, details = FALSE,
 
     if (!is.null(alpha) && is.finite(p)) {
       cat("\nConclusion: ")
-      if (p < alpha) {
+      if (p <= alpha) {
         cat("Evidence that the population means",
             "are not all equal at the", level_text, "level.\n")
       } else {
@@ -270,13 +270,14 @@ bambagana_show <- function(result, details = FALSE,
     if (!is.null(alpha) && is.finite(result$p.value)) {
       cat("\nConclusion: ")
 
-      if (result$p.value < alpha) {
-        cat("Evidence against the null hypothesis",
-            "at the", level_text, "level.\n")
-      } else {
-        cat("Insufficient evidence against the null",
-            "hypothesis at the", level_text, "level.\n")
-      }
+      difference_test <- inherits(result, "bambagana_comparison_test") &&
+        identical(result$alternative, "two.sided") &&
+        length(result$null.value) == 1L && isTRUE(result$null.value == 0)
+      target <- if (difference_test) "that the population means differ"
+        else "against the null hypothesis"
+      prefix <- if (result$p.value <= alpha) "Evidence"
+        else "Insufficient evidence"
+      cat(prefix, target, "at the", level_text, "level.\n")
     }
 
     return(invisible(result))
