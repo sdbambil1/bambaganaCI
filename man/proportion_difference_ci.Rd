@@ -10,7 +10,8 @@ proportion_difference_ci(
   successes2,
   trials2,
   conf = 0.95,
-  correct = TRUE
+  correct = TRUE,
+  method = c("legacy", "newcombe")
 )
 }
 \arguments{
@@ -25,6 +26,8 @@ proportion_difference_ci(
 \item{conf}{Confidence level strictly between zero and one.}
 
 \item{correct}{Logical; request continuity correction where applicable.}
+
+\item{method}{Interval method: legacy R or Newcombe's score method.}
 }
 \value{
 A bambagana_interval data frame with estimate, lower, upper, conf,
@@ -36,7 +39,7 @@ endpoints without recalculation. median_ci also returns minimum_coverage.
 Proportion difference ci
 }
 \details{
-Returns the asymptotic two-proportion interval provided by R, with optional continuity correction. Do not describe this difference interval as an exact or Wilson single-proportion interval.
+The default retains the asymptotic R interval with optional continuity correction. The Newcombe alternative combines two uncorrected Wilson score intervals and is not an exact interval. Both assume independent binomial groups. The continuity correction applies only to the legacy method.
 }
 \examples{
 proportion_difference_ci(40, 100, 25, 100)

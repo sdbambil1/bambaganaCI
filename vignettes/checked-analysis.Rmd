@@ -1,0 +1,71 @@
+---
+title: "From a data table to a checked analysis"
+author: "Silas Bambil and Yasmeen Babagana"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{From a data table to a checked analysis}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Before-and-after measurements
+
+Suppose four participants take the same assessment before and after a lesson. The target is the mean change in score, defined as after minus before. A paired analysis uses one difference per participant; it does not treat the eight scores as independent. This illustration assumes independent participants and uses a t interval for the differences. The four observations do not establish that the differences are normally distributed, nor does this design establish a causal effect of the lesson.
+
+```{r}
+library(bambaganaCI)
+scores <- data.frame(
+  participant = rep(sprintf('%02d', 1:4), 2),
+  visit = rep(c('before', 'after'), each = 4),
+  score = c(50, 60, 70, 80, 52, 61, 73, 84)
+)
+file <- tempfile(fileext = '.csv')
+utils::write.csv(scores, file, row.names = FALSE)
+data <- bambagana_read(file, source = 'Illustrative scores')
+unlink(file)
+checked <- bambagana_check(data, design = 'paired_mean', outcome = 'score',
+  id = 'participant', time = 'visit', occasions = c('before', 'after'))
+checked$methods
+fit <- bambagana_analyse(checked, method = 'paired_t')
+fit$table
+fit$audit[c('read', 'excluded', 'used', 'n', 'contrast')]
+```
+
+The estimated change is 2.5 score points. Report the interval in score points and the number of complete pairs. Missing outcomes or unmatched records stop the default workflow. If complete-pair analysis is appropriate for the question, request it with `missing = 'omit'`; the audit reports how many rows and pairs were excluded. Missing IDs and duplicate ID/occasion cells stop regardless of the missing-outcome policy.
+
+## Independent binary outcomes
+
+Use separate declared event labels and group order. The contrast is the first group minus the second. Newcombe's score interval is an approximation for the difference in two independent binomial probabilities, not an exact interval or a paired method. In this example the event count is low enough to make the distinction between a calculation and its assumptions important.
+
+```{r}
+outcomes <- data.frame(group = rep(c('A', 'B'), c(20, 20)),
+  outcome = c(rep('yes', 2), rep('no', 18), rep('no', 20)))
+checked <- bambagana_check(outcomes, design = 'independent_proportions',
+  outcome = 'outcome', group = 'group', groups = c('A', 'B'),
+  event = 'yes', non_event = 'no')
+fit <- bambagana_analyse(checked, 'newcombe')
+fit$table
+```
+
+To compare with the original asymptotic interval, supply `compare = 'legacy'` and keep any small-count warning visible. This compares procedures on the same observations and at the same confidence level. It does not select the best procedure from the data.
+
+## Comparing intervals for a mean
+
+```{r fig.width=7, fig.height=4.5}
+observations <- data.frame(score = c(1, 2, 3, 4, 6, 10, 13, 15, 18, 27))
+checked <- bambagana_check(observations, 'one_mean', 'score')
+comparison <- bambagana_analyse(checked, 't',
+  compare = c('percentile', 'basic'), B = 2000, seed = 1998)
+comparison$table
+plot(comparison)
+```
+
+The bootstrap methods share resamples in this comparison. The plot uses the saved bounds. It does not rerun the bootstrap. Differences in widths on one sample are not differences in long-run coverage.
+
+## Paired binary outcomes
+
+Declare the event, participant and occasion as above and use design `paired_proportion` with method `exact_mcnemar`. The test conditions on the number of discordant pairs. It compares the two directions of change, and the reported effect is the observed after-minus-before difference in proportions. This workflow does not return a confidence interval for that paired risk difference. If no participants switch, the result reports no discordant pairs and does not issue a verdict. To interpret a p-value against a prespecified threshold, pass `alpha`.
+
+## Sharing results
+
+Share the result table and audit record rather than the prepared data object. The audit records column roles, counts, method, contrast order, settings and known seed information, but omits raw rows and participant IDs. This workflow does not support survey, cluster or general repeated-measures inference. Confirm that the declared design and method match the question before reporting the result.

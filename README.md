@@ -6,6 +6,10 @@ bambaganaCI helps R users find and run standard statistical analyses by task. Us
 
 [Install](#install) · [Work through an example](#worked-example) · [Find a method](#find-a-method) · [Browse the repository](#repository-guide) · [Check the release](#release-and-validation)
 
+## Development branch
+
+The [checked-analysis vignette](vignettes/checked-analysis.Rmd) documents a proposed workflow for CSV or data-frame input, study-design checks, paired analyses, interval comparisons and audit records. This branch is for review; the installation instructions below still point to the frozen v0.3.7 release.
+
 ## Install
 
 Install the versioned GitHub release from R:

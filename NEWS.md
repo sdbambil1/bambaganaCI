@@ -1,5 +1,12 @@
 # bambaganaCI — Release Notes
 
+## Development version
+
+- Added a checked workflow for data frames and CSV files, with declared column roles and participant matching by ID and occasion.
+- Added an exact conditional test for paired binary outcomes, a Newcombe option for independent proportion differences, and an explicit diagnostic for undefined two-proportion chi-square tests.
+- Added method comparisons, result tables, interval plots and audit records. The existing direct analysis functions remain available.
+- Made the threshold used for printed test conclusions configurable.
+
 ## 0.3.7
 
 - Corrected binomial interval references to distinguish Wilson, exact Clopper-Pearson, and comparative literature.

@@ -7,6 +7,7 @@
 #' @param details Logical. Show the original technical output.
 #' @param digits Number of significant digits, from 1 to 15.
 #' @param title Optional character heading.
+#' @param alpha Optional significance threshold. NULL omits the test verdict.
 #' @return The original result, returned invisibly.
 #' @details Supports confidence intervals, hypothesis tests, linear models,
 #' analysis of variance, numeric estimates, and the method catalog.
@@ -14,9 +15,9 @@
 #' Standard R print methods are not overwritten. Statistical calculations
 #' and original result structures are unchanged.
 #'
-#' The display conclusion for hypothesis tests uses a fixed 5 percent
-#' significance level. This is a presentation convention, not an
-#' additional statistical calculation.
+#' The optional test conclusion uses the requested significance threshold.
+#' The 5 percent default preserves the original display; use NULL to omit it.
+#' No test is recomputed.
 #' @examples
 #' x <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)
 #' result <- mean_t_ci(x)
@@ -24,7 +25,10 @@
 #' bambagana_show(result, details = TRUE)
 #' @export
 bambagana_show <- function(result, details = FALSE,
-                           digits = 4L, title = NULL) {
+                           digits = 4L, title = NULL, alpha = 0.05) {
+
+  if (!is.null(alpha)) .bc_scalar(alpha, "alpha", probability = TRUE)
+  level_text <- if (!is.null(alpha)) paste0(format(100 * alpha, trim = TRUE), "%")
 
   if (!is.logical(details) || length(details) != 1L ||
       is.na(details)) {
@@ -148,14 +152,14 @@ bambagana_show <- function(result, details = FALSE,
     field("P-value", p_value(p))
     field("Method", "One-way ANOVA")
 
-    if (is.finite(p)) {
+    if (!is.null(alpha) && is.finite(p)) {
       cat("\nConclusion: ")
-      if (p < 0.05) {
+      if (p < alpha) {
         cat("Evidence that the population means",
-            "are not all equal at the 5% level.\n")
+            "are not all equal at the", level_text, "level.\n")
       } else {
         cat("Insufficient evidence that the population",
-            "means differ at the 5% level.\n")
+            "means differ at the", level_text, "level.\n")
       }
     }
 
@@ -263,15 +267,15 @@ bambagana_show <- function(result, details = FALSE,
     field("P-value", p_value(result$p.value))
     field("Method", result$method)
 
-    if (is.finite(result$p.value)) {
+    if (!is.null(alpha) && is.finite(result$p.value)) {
       cat("\nConclusion: ")
 
-      if (result$p.value < 0.05) {
+      if (result$p.value < alpha) {
         cat("Evidence against the null hypothesis",
-            "at the 5% level.\n")
+            "at the", level_text, "level.\n")
       } else {
         cat("Insufficient evidence against the null",
-            "hypothesis at the 5% level.\n")
+            "hypothesis at the", level_text, "level.\n")
       }
     }
 

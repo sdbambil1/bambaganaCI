@@ -773,18 +773,7 @@ bambagana <- function(task, ..., display = TRUE) {
 
   friendly_function_names <- function() {
 
-    exports <- getNamespaceExports("bambaganaCI")
-
-    statistical <- sort(
-      setdiff(
-        exports,
-        c(
-          "bambagana",
-          "bambagana_show",
-          "bambagana_catalog"
-        )
-      )
-    )
+    statistical <- sort(bambagana_catalog()$function_name)
 
     aliases <- gsub("_", " ", statistical, fixed = TRUE)
 

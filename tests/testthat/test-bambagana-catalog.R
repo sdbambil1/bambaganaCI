@@ -26,7 +26,7 @@ testthat::test_that("catalog contains all original functions", {
     "bambagana_catalog"
   )
 
-  exports <- setdiff(exports, c("bambagana_show", "bambagana"))
+  exports <- setdiff(exports, c("bambagana_show", "bambagana", "bambagana_read", "bambagana_check", "bambagana_analyse"))
   testthat::expect_setequal(
     result$function_name,
     exports

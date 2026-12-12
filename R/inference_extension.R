@@ -283,13 +283,14 @@ paired_mean_ci <- function(x, y, conf = 0.95) {
 
 #' Proportion difference ci
 #'
-#' @details Returns the asymptotic two-proportion interval provided by R, with optional continuity correction. Do not describe this difference interval as an exact or Wilson single-proportion interval.
+#' @details The default retains the asymptotic R interval with optional continuity correction. The Newcombe alternative combines two uncorrected Wilson score intervals and is not an exact interval. Both assume independent binomial groups. The continuity correction applies only to the legacy method.
 #' @param successes1 Success count for group one.
 #' @param trials1 Trial count for group one.
 #' @param successes2 Success count for group two.
 #' @param trials2 Trial count for group two.
 #' @param conf Confidence level strictly between zero and one.
 #' @param correct Logical; request continuity correction where applicable.
+#' @param method Interval method: legacy R or Newcombe's score method.
 #' @return A bambagana_interval data frame with estimate, lower, upper, conf,
 #' method and assumptions. Printing is concise; as.data.frame returns the
 #' numerical table, coef extracts the estimate, and confint extracts stored
@@ -297,11 +298,26 @@ paired_mean_ci <- function(x, y, conf = 0.95) {
 #' @examples
 #' proportion_difference_ci(40, 100, 25, 100)
 #' @export
-proportion_difference_ci <- function(successes1, trials1, successes2, trials2, conf = 0.95, correct = TRUE) {
+proportion_difference_ci <- function(successes1, trials1, successes2, trials2,
+                                     conf = 0.95, correct = TRUE,
+                                     method = c("legacy", "newcombe")) {
   .bc_counts(successes1, trials1); .bc_counts(successes2, trials2); .bc_conf(conf); .bc_flag(correct)
-  a <- stats::prop.test(c(successes1, successes2), c(trials1, trials2), conf.level = conf, correct = correct)
-  .bc_ci(successes1 / trials1 - successes2 / trials2, a$conf.int, conf,
-    "R two-proportion difference", "Independent binomial groups; asymptotic interval from stats::prop.test; inspect small-count warnings.",
+  method <- match.arg(method)
+  p <- successes1 / trials1; q <- successes2 / trials2; d <- p - q
+  if (method == "newcombe") {
+    u <- proportion_ci(successes1, trials1, conf, "wilson")
+    v <- proportion_ci(successes2, trials2, conf, "wilson")
+    bounds <- c(max(-1, d - sqrt((p - u$lower)^2 + (v$upper - q)^2)),
+                min(1, d + sqrt((u$upper - p)^2 + (q - v$lower)^2)))
+    name <- "Newcombe score difference"
+    assumptions <- "Independent binomial groups; Newcombe combines two Wilson score intervals. Coverage is approximate."
+  } else {
+    a <- stats::prop.test(c(successes1, successes2), c(trials1, trials2), conf.level = conf, correct = correct)
+    bounds <- a$conf.int
+    name <- "R two-proportion difference"
+    assumptions <- "Independent binomial groups; asymptotic interval from stats::prop.test; inspect small-count warnings."
+  }
+  .bc_ci(d, bounds, conf, name, assumptions,
     context = c("Group 1 successes" = successes1, "Group 1 trials" = trials1,
       "Group 2 successes" = successes2, "Group 2 trials" = trials2),
     parameter = "proportion difference (group 1 minus group 2)", scale = "percentage points")
@@ -411,6 +427,11 @@ proportion_test <- function(successes, trials, p = 0.5, alternative = "two.sided
 #' @export
 two_proportion_test <- function(successes1, trials1, successes2, trials2, alternative = "two.sided", conf = 0.95, correct = TRUE) {
   .bc_counts(successes1, trials1); .bc_counts(successes2, trials2); .bc_conf(conf); .bc_flag(correct)
+  if ((successes1 == 0 && successes2 == 0) ||
+      (successes1 == trials1 && successes2 == trials2)) {
+    stop("Two-proportion chi-square test is undefined: the pooled sample has no events or no non-events.",
+         call. = FALSE)
+  }
   stats::prop.test(c(successes1, successes2), c(trials1, trials2), alternative = alternative, conf.level = conf, correct = correct)
 }
 

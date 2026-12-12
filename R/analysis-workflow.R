@@ -1,0 +1,384 @@
+#' Read tabular data
+#'
+#' @param input A data frame or the path to a local CSV file.
+#' @param source Optional short dataset label for reports.
+#' @return A tabular input object. No rows are omitted.
+#' @export
+bambagana_read <- function(input, source = NULL) {
+  from_file <- is.character(input) && length(input) == 1L &&
+    !is.na(input) && nzchar(input)
+  if (from_file) {
+    if (tolower(tools::file_ext(input)) != "csv" ||
+        !file.exists(input) || dir.exists(input)) {
+      stop("Provide a data frame or an existing local CSV file.", call. = FALSE)
+    }
+    input <- path.expand(input)
+    label <- basename(input)
+    widths <- utils::count.fields(input, sep = ",", quote = '"', comment.char = "")
+    widths <- widths[!is.na(widths)]
+    if (length(widths) < 2L || any(widths != widths[1L])) {
+      stop("CSV header and rows must have the same number of fields.", call. = FALSE)
+    }
+    # Read CSV fields as text so identifiers such as 001 are not silently
+    # changed before their roles are known.
+    d <- utils::read.csv(input, check.names = FALSE, colClasses = "character",
+                         row.names = NULL, na.strings = "", fill = FALSE,
+                         fileEncoding = "UTF-8-BOM")
+  } else if (is.data.frame(input)) {
+    d <- as.data.frame(input)
+    label <- "R data frame"
+  } else stop("Provide a data frame or an existing local CSV file.", call. = FALSE)
+  nm <- names(d)
+  if (!nrow(d) || !length(nm) || anyNA(nm) || any(!nzchar(trimws(nm))) ||
+      anyDuplicated(nm)) stop("Require rows and unique, nonempty column names.", call. = FALSE)
+  if (!is.null(source)) {
+    if (!is.character(source) || length(source) != 1L ||
+        is.na(source) || !nzchar(trimws(source))) {
+      stop("source must be a nonempty dataset label.", call. = FALSE)
+    }
+    label <- source
+  }
+  structure(list(data = d, source = label, csv = from_file), class = "bambagana_data")
+}
+
+.bc_workflow_methods <- function(design) {
+  switch(design,
+    one_mean = c(t = "One-sample t interval",
+      percentile = "Percentile bootstrap interval", basic = "Basic bootstrap interval",
+      normal = "Normal bootstrap interval", bca = "BCa bootstrap interval"),
+    independent_means = c(welch = "Welch interval", pooled = "Pooled t interval (equal variances)"),
+    paired_mean = c(paired_t = "t interval for within-participant differences"),
+    one_proportion = c(wilson = "Wilson score interval", exact = "Clopper-Pearson interval"),
+    independent_proportions = c(newcombe = "Newcombe score interval",
+      legacy = "Asymptotic interval with continuity correction"),
+    paired_proportion = c(exact_mcnemar = "Exact conditional test of discordant pairs"))
+}
+
+#' Check data against a declared study design
+#'
+#' @param data A data frame or the result of bambagana_read().
+#' @param design One of one_mean, independent_means, paired_mean, one_proportion,
+#'   independent_proportions or paired_proportion.
+#' @param outcome Name of the measurement or binary outcome column.
+#' @param group Name of the independent-group column, when applicable.
+#' @param groups Two group labels in contrast order (first minus second).
+#' @param id Participant ID column for paired data. Optional unique
+#'   observation ID column for independent data.
+#' @param time Name of the occasion column for paired data in long format.
+#' @param occasions Two occasion labels in order (second minus first).
+#' @param event,non_event Distinct declared labels for binary outcomes.
+#' @param missing Whether to stop or explicitly omit incomplete cases or pairs.
+#' @param sampling Declare independent units (independent pairs for paired data).
+#'   Clustered, survey and other repeated-measure designs are not supported.
+#' @return Checked inputs, eligible methods and an audit record.
+#' @export
+bambagana_check <- function(data, design, outcome, group = NULL, groups = NULL,
+                            id = NULL, time = NULL, occasions = NULL,
+                            event = NULL, non_event = NULL, missing = c("error", "omit"),
+                            sampling = c("independent_units", "clustered", "survey", "repeated")) {
+  designs <- c("one_mean", "independent_means", "paired_mean", "one_proportion",
+               "independent_proportions", "paired_proportion")
+  if (length(design) != 1L || is.na(design) || !design %in% designs) {
+    stop("Declare a supported study design.", call. = FALSE)
+  }
+  missing <- match.arg(missing)
+  sampling <- match.arg(sampling)
+  if (sampling != "independent_units") {
+    stop("This workflow does not support that sampling design.", call. = FALSE)
+  }
+  if (!inherits(data, "bambagana_data")) data <- bambagana_read(data)
+  d <- data$data
+  paired <- design %in% c("paired_mean", "paired_proportion")
+  grouped <- design %in% c("independent_means", "independent_proportions")
+  binary <- endsWith(design, "proportion") || endsWith(design, "proportions")
+  one_label <- function(z) length(z) == 1L && !is.na(z) && nzchar(trimws(as.character(z)))
+  col <- function(z, role) {
+    if (!is.character(z) || !one_label(z) || !z %in% names(d))
+      stop("Name an existing column for ", role, ".", call. = FALSE)
+    x <- d[[z]]
+    if (!is.atomic(x) || !is.null(dim(x))) {
+      stop("Column for ", role, " must be a vector.", call. = FALSE)
+    }
+    x
+  }
+  labels <- function(z, arg) {
+    if (length(z) != 2L || anyNA(z) || any(!nzchar(trimws(as.character(z)))) ||
+        anyDuplicated(as.character(z))) stop("Declare two distinct ", arg, " labels.", call. = FALSE)
+    as.character(z)
+  }
+  is_missing <- function(x) is.na(x) | !nzchar(trimws(as.character(x)))
+  if (!paired && (!is.null(time) || !is.null(occasions)))
+    stop("Time and occasions require a paired design.", call. = FALSE)
+  if (!grouped && (!is.null(group) || !is.null(groups)))
+    stop("Group and groups require an independent-group design.", call. = FALSE)
+  if (!binary && (!is.null(event) || !is.null(non_event)))
+    stop("Event labels require a binary outcome design.", call. = FALSE)
+  roles <- c(outcome, id, if (paired) time, if (grouped) group)
+  if (!paired && !is.null(id)) {
+    keys <- col(id, "observation ID")
+    if (any(is_missing(keys)) || anyDuplicated(as.character(keys)))
+      stop("Independent observation IDs must be nonmissing and unique.", call. = FALSE)
+  }
+  if (anyDuplicated(roles)) stop("Use a different column for each role.", call. = FALSE)
+  y <- col(outcome, "outcome")
+  no_y <- is_missing(y)
+  if (binary) {
+    if (!one_label(event) || !one_label(non_event) || as.character(event) == as.character(non_event))
+      stop("Declare distinct event and non_event labels.", call. = FALSE)
+    raw <- as.character(y)
+    if (any(!no_y & !raw %in% c(as.character(event), as.character(non_event))))
+      stop("Outcome contains a value outside the declared binary labels.", call. = FALSE)
+    y <- as.integer(raw == as.character(event))
+  } else {
+    if (is.character(y) && isTRUE(data$csv)) {
+      y <- suppressWarnings(as.numeric(y))
+      if (any(!no_y & is.na(y))) stop("CSV outcome has a nonnumeric value.", call. = FALSE)
+    }
+    if (!is.numeric(y) || is.complex(y) || inherits(y, c("Date", "POSIXt", "difftime")) ||
+        any(!is.finite(y[!no_y]))) stop("Outcome must contain finite numeric measurements.", call. = FALSE)
+  }
+  y[no_y] <- NA
+  dropped <- 0L
+  incomplete <- 0L
+  contrast <- NULL
+  if (paired) {
+    key <- col(id, "participant ID")
+    visit <- col(time, "occasion")
+    lev <- labels(occasions, "occasion")
+    if (any(is_missing(key) | is_missing(visit))) {
+      stop("Missing participant ID or occasion: pairs cannot be identified.", call. = FALSE)
+    }
+    key <- as.character(key); visit <- as.character(visit)
+    if (any(!visit %in% lev)) stop("Unexpected occasion; subset or correct the data.", call. = FALSE)
+    if (anyDuplicated(data.frame(key, visit)))
+      stop("Duplicate participant ID and occasion.", call. = FALSE)
+    first <- which(visit == lev[1L]); second <- which(visit == lev[2L])
+    ids <- unique(c(key[first], key[second]))
+    ia <- first[match(ids, key[first])]; ib <- second[match(ids, key[second])]
+    keep <- !is.na(ia) & !is.na(ib) & !is.na(y[ia]) & !is.na(y[ib])
+    incomplete <- sum(!keep)
+    if (incomplete && missing == "error")
+      stop("Incomplete or unmatched pairs; correct the data or use missing = 'omit'.", call. = FALSE)
+    a <- y[ib[keep]]; b <- y[ia[keep]]
+    dropped <- nrow(d) - 2 * length(a)
+    contrast <- paste(lev[2], "minus", lev[1])
+  } else if (grouped) {
+    g <- col(group, "group")
+    lev <- labels(groups, "group")
+    if (any(is_missing(g))) stop("Group labels cannot be missing.", call. = FALSE)
+    g <- as.character(g)
+    if (any(!g %in% lev)) stop("Unexpected group; subset or correct the data.", call. = FALSE)
+    dropped <- sum(no_y)
+    a <- y[!no_y & g == lev[1]]
+    b <- y[!no_y & g == lev[2]]
+    contrast <- paste(lev[1], "minus", lev[2])
+  } else {
+    a <- y[!no_y]; b <- NULL
+    dropped <- sum(no_y)
+  }
+  if (!paired && dropped && missing == "error")
+    stop("Missing outcomes; correct the data or use missing = 'omit'.", call. = FALSE)
+  minimum <- if (binary) 1L else 2L
+  if (length(a) < minimum || ((paired || grouped) && length(b) < minimum))
+    stop("Too few usable observations for the declared analysis.", call. = FALSE)
+  m <- .bc_workflow_methods(design)
+  allowed <- rep(TRUE, length(m))
+  reasons <- unname(m)
+  if (design == "one_mean") {
+    constant <- all(a == a[1])
+    allowed[names(m) == "t"] <- !constant
+    allowed[names(m) == "bca"] <- length(a) >= 3L && !constant
+    if (constant) reasons[names(m) == "t"] <- "Requires positive sample variation"
+    if (!allowed[names(m) == "bca"]) reasons[names(m) == "bca"] <- "Requires three or more observations and positive sample variation"
+    # Extreme numerical cases remain subject to checks by the original routines.
+  }
+  if (design == "paired_mean") {
+    differences <- a - b
+    if (any(!is.finite(differences))) stop("Paired differences overflow; rescale the measurements.", call. = FALSE)
+    if (all(differences == differences[1L])) {
+      allowed[] <- FALSE
+      reasons[] <- "The paired differences have no sample variation"
+    }
+  }
+  if (design == "independent_means" && all(a == a[1L]) && all(b == b[1L])) {
+    allowed[] <- FALSE
+    reasons[] <- "Both groups have no sample variation"
+  }
+  if (design == "independent_proportions" &&
+      (sum(a) + sum(b) == 0L || sum(a) + sum(b) == length(a) + length(b))) {
+    allowed[names(m) == "legacy"] <- FALSE
+    reasons[names(m) == "legacy"] <- "Zero pooled margin: the legacy interval degenerates"
+  }
+  used <- if (paired) 2L * length(a) else length(a) + length(b)
+  audit <- list(source = data$source, design = design, sampling = sampling,
+    columns = list(outcome = outcome, group = if (grouped) group, id = id,
+                   time = if (paired) time),
+    group_order = if (grouped) as.character(groups),
+    occasions = if (paired) as.character(occasions),
+    event = if (binary) event, non_event = if (binary) non_event,
+    missing_policy = missing, read = nrow(d), used = used, excluded = dropped,
+    missing_outcomes = sum(no_y), incomplete_pairs = incomplete,
+    exclusion_reason = if (!dropped) "None" else if (paired) "Incomplete pairs" else "Missing outcomes",
+    n = if (paired) c(pairs = length(a)) else if (grouped)
+      c(group_1 = length(a), group_2 = length(b)) else c(observations = length(a)),
+    contrast = contrast,
+    assumptions_to_review = c(
+      if (paired) "Pairs must be independent of one another" else "Observations must be independent",
+      if (binary) "Check event coding and the binomial model" else "Check the sampling and distributional assumptions of the chosen method",
+      if (grouped) "The groups must be independent"))
+  structure(list(a = a, b = b, methods = data.frame(
+    method = names(m), eligible = allowed, reason = reasons), audit = audit),
+    class = "bambagana_checked")
+}
+
+.bc_workflow_seed <- function(seed, expr) {
+  if (is.null(seed)) return(force(expr))
+  if (!is.numeric(seed) || length(seed) != 1L || !is.finite(seed) ||
+      seed != floor(seed) || seed < 0 || seed > .Machine$integer.max)
+    stop("seed must be a nonnegative integer.", call. = FALSE)
+  present <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+  if (present) old <- get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+  on.exit({
+    if (present) assign(".Random.seed", old, envir = .GlobalEnv)
+    else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE))
+      rm(".Random.seed", envir = .GlobalEnv)
+  }, add = TRUE)
+  set.seed(seed)
+  force(expr)
+}
+
+.bc_workflow_method <- function(a, b, design, method, conf, B) {
+  switch(design,
+    one_mean = if (method == "t") mean_t_ci(a, conf)
+      else bootstrap_mean_ci(a, B = B, conf = conf, method = method),
+    independent_means = mean_difference_ci(a, b, conf, var_equal = method == "pooled"),
+    paired_mean = paired_mean_ci(a, b, conf),
+    one_proportion = proportion_ci(sum(a), length(a), conf, method = method),
+    independent_proportions = proportion_difference_ci(sum(a), length(a),
+      sum(b), length(b), conf, method = method),
+    paired_proportion = {
+      up <- sum(a == 1L & b == 0L); down <- sum(a == 0L & b == 1L)
+      d <- up + down
+      list(estimate = mean(a - b), discordant = d, up = up, down = down,
+           p.value = if (d) stats::binom.test(up, d, p = 0.5)$p.value else 1,
+           status = if (d) "tested" else "no discordant pairs",
+           method = "Exact conditional McNemar test")
+    })
+}
+
+#' Run a method on checked data
+#'
+#' @param checked Result of bambagana_check().
+#' @param method One of the eligible method names shown by the check.
+#' @param conf Confidence level for intervals.
+#' @param alpha Optional significance threshold for a test verdict.
+#' @param B Number of bootstrap resamples, when relevant.
+#' @param seed Optional bootstrap seed; preserves the caller's RNG state.
+#' @param compare Optional alternative method names to run on these same data.
+#' @return An analysis with a numerical table, underlying results and an audit
+#'   record. A paired binary test has no risk-difference interval.
+#' @export
+bambagana_analyse <- function(checked, method, conf = 0.95, alpha = NULL,
+                              B = 2000, seed = NULL, compare = NULL) {
+  if (!inherits(checked, "bambagana_checked"))
+    stop("Run bambagana_check() before analysing.", call. = FALSE)
+  if (!is.character(method) || length(method) != 1L || is.na(method) ||
+      (!is.null(compare) && !is.character(compare)) || anyNA(compare)) {
+    stop("Supply one primary method and optional alternative method names.", call. = FALSE)
+  }
+  methods <- unique(c(method, compare))
+  eligible <- checked$methods$method[checked$methods$eligible]
+  if (any(!methods %in% eligible)) stop("Select eligible methods from the data check.", call. = FALSE)
+  .bc_conf(conf)
+  if (!is.null(alpha)) .bc_scalar(alpha, "alpha", probability = TRUE)
+  design <- checked$audit$design
+  a <- checked$a; b <- checked$b
+  is_boot <- design == "one_mean" && any(methods != "t")
+  shared <- is_boot && length(methods) > 1L
+  tabrow <- function(z, label, binary_test = FALSE) {
+    p <- if (binary_test) z$p.value else NA_real_
+    status <- if (binary_test) z$status else "estimated"
+    data.frame(method = label, estimate = unname(z$estimate),
+      lower = if (binary_test) NA_real_ else unname(z$lower),
+      upper = if (binary_test) NA_real_ else unname(z$upper),
+      p.value = p, confidence_level = if (binary_test) NA_real_ else conf,
+      threshold = if (is.null(alpha) || !binary_test) NA_real_ else alpha,
+      decision = if (!is.null(alpha) && binary_test && status == "tested")
+        if (p <= alpha) "reject" else "do not reject" else NA_character_,
+      status = status)
+  }
+  if (shared) {
+    result <- .bc_workflow_seed(seed, compare_mean_ci(a, B, conf, methods))
+    stopifnot(all(methods %in% result$method))
+    raw <- result[match(methods, result$method), , drop = FALSE]
+    rownames(raw) <- NULL
+    tbl <- do.call(rbind, lapply(seq_along(methods),
+      function(i) tabrow(raw[i, , drop = FALSE], methods[i])))
+  } else {
+    raw <- .bc_workflow_seed(if (is_boot) seed, stats::setNames(lapply(
+      methods, function(m) .bc_workflow_method(a, b, design, m, conf, B)), methods))
+    if (design == "independent_means") raw <- lapply(raw, function(x) {
+      group_table <- attr(x, "console_groups", exact = TRUE)
+      if (is.data.frame(group_table) && nrow(group_table) == 2L) {
+        group_table$Group <- checked$audit$group_order
+        attr(x, "console_groups") <- group_table
+      }
+      x
+    })
+    tbl <- do.call(rbind, lapply(seq_along(methods), function(i)
+      tabrow(raw[[i]], methods[i], design == "paired_proportion")))
+  }
+  rownames(tbl) <- NULL
+  if (design == "paired_proportion") {
+    z <- raw[[1L]]
+    tbl$switched_to_event <- z$up
+    tbl$switched_from_event <- z$down
+    tbl$discordant_pairs <- z$discordant
+  }
+  audit <- checked$audit
+  audit$primary_method <- method; audit$compared_methods <- setdiff(methods, method)
+  audit$confidence_level <- if (design != "paired_proportion") conf else NULL
+  audit$significance_threshold <- if (design == "paired_proportion") alpha else NULL
+  audit$units <- if (endsWith(design, "proportion") ||
+                    endsWith(design, "proportions")) "proportion scale" else "measurement units"
+  audit$package_version <- as.character(utils::packageVersion("bambaganaCI"))
+  audit$r_version <- paste(R.version$major, R.version$minor, sep = ".")
+  audit$bootstrap <- if (is_boot) list(replicates = B, supplied_seed = seed,
+    rng_kind = RNGkind(), shared_resamples = shared) else NULL
+  if (design == "paired_proportion") audit$test_null <-
+    "The two directions of change are equally likely among discordant pairs"
+  assumption <- if (shared || is_boot) "Ordinary bootstrap assumes independent, identically distributed observations."
+    else if (design == "paired_proportion") "Independent pairs; exact conditional test of symmetry of switches."
+    else unlist(lapply(raw, function(z) z$assumptions), use.names = FALSE)
+  audit$method_assumptions <- unique(assumption)
+  structure(list(table = tbl, audit = audit, result = raw), class = "bambagana_analysis")
+}
+
+#' @export
+print.bambagana_analysis <- function(x, ...) {
+  print(x$table, ...)
+  invisible(x)
+}
+
+#' @export
+plot.bambagana_analysis <- function(x, ...) {
+  t <- x$table
+  if (!all(is.finite(t$lower)) || !all(is.finite(t$upper)))
+    stop("No finite confidence intervals to plot.", call. = FALSE)
+  axis_label <- x$audit$units
+  k <- rev(seq_len(nrow(t)))
+  limits <- range(c(t$lower, t$upper))
+  if (limits[1L] == limits[2L]) {
+    pad <- max(1e-8, abs(limits[1L]) * 0.05)
+    if (!all(is.finite(limits + c(-pad, pad)))) stop("Plot range overflow.", call. = FALSE)
+    limits <- limits + c(-pad, pad)
+  }
+  old <- graphics::par(mar = c(5.1, 7.1, 2.1, 1.1))
+  on.exit(graphics::par(old), add = TRUE)
+  graphics::plot(t$estimate, k, type = "n", xlim = limits,
+    xlab = axis_label, ylab = "", yaxt = "n", ...)
+  graphics::axis(2, at = k, labels = t$method, las = 1)
+  graphics::segments(t$lower, k, t$upper, k)
+  graphics::points(t$estimate, k, pch = 19)
+  invisible(x)
+}
