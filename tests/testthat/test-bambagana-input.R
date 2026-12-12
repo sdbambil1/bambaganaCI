@@ -53,9 +53,7 @@ testthat::test_that("count pairs are interpreted correctly", {
 
 testthat::test_that("methods and invalid tasks behave correctly", {
 
-  choices <- suppressMessages(
-    capture.output(bambagana("methods"))
-  )
+  choices <- capture.output(bambagana("methods"), type = "message")
 
   testthat::expect_true(length(choices) > 0L)
 
