@@ -1,3 +1,23 @@
+# Console output helpers. Statistical calculations and returned objects are unchanged.
+# Use message() so informational output can be suppressed with suppressMessages().
+.bc_emit <- function(..., sep = " ") {
+  values <- paste(..., sep = sep, collapse = sep)
+  message(sub("\\n$", "", values))
+  invisible(NULL)
+}
+
+.bc_emit_print <- function(x, ...) {
+  lines <- utils::capture.output(print(x, ...))
+  if (length(lines)) message(paste(lines, collapse = "\\n"))
+  invisible(x)
+}
+
+.bc_emit_view <- function(expr) {
+  lines <- utils::capture.output(force(expr))
+  if (length(lines)) message(paste(lines, collapse = "\\n"))
+  invisible(NULL)
+}
+
 
 # bambaganaCI simple input interface v1
 # Usability revision: contextual errors and automatic display.
@@ -91,8 +111,8 @@ bambagana <- function(task, x = NULL, y = NULL, ...,
 
   if (task %in% c("help", "methods")) {
 
-    cat("\nBAMBAGANACI - AVAILABLE ANALYSES\n")
-    cat("--------------------------------\n")
+    .bc_emit("\nBAMBAGANACI - AVAILABLE ANALYSES\n")
+    .bc_emit("--------------------------------\n")
 
     examples <- c(
       "describe" =
@@ -125,18 +145,18 @@ bambagana <- function(task, x = NULL, y = NULL, ...,
     )
 
     for (name in names(examples)) {
-      cat(
+      .bc_emit(
         sprintf("\n%-21s %s\n", name, examples[[name]])
       )
     }
 
-    cat(
+    .bc_emit(
       "\nFor proportions, c(65, 100) means ",
       "65 successes out of 100 trials.\n",
       sep = ""
     )
 
-    cat(
+    .bc_emit(
       "Use display = FALSE to suppress console output.\n"
     )
 
@@ -467,7 +487,7 @@ bambagana <- function(task, x = NULL, y = NULL, ...,
   }
 
   display_row <- function(label, value) {
-    cat(sprintf("%-25s %s\n", paste0(label, ":"), value))
+    .bc_emit(sprintf("%-25s %s\n", paste0(label, ":"), value))
   }
 
   display_descriptives <- function(z) {
@@ -484,8 +504,8 @@ bambagana <- function(task, x = NULL, y = NULL, ...,
       q3 = "Third quartile"
     )
 
-    cat("\nDESCRIPTIVE STATISTICS\n")
-    cat("----------------------\n")
+    .bc_emit("\nDESCRIPTIVE STATISTICS\n")
+    .bc_emit("----------------------\n")
 
     for (key in names(labels)) {
 
@@ -509,8 +529,8 @@ bambagana <- function(task, x = NULL, y = NULL, ...,
 
     if (task == "proportion") {
 
-      cat("\nPROPORTION CONFIDENCE INTERVAL\n")
-      cat("------------------------------\n")
+      .bc_emit("\nPROPORTION CONFIDENCE INTERVAL\n")
+      .bc_emit("------------------------------\n")
 
       display_row(
         "Successes / trials",
@@ -532,8 +552,8 @@ bambagana <- function(task, x = NULL, y = NULL, ...,
 
     } else {
 
-      cat("\nDIFFERENCE IN PROPORTIONS\n")
-      cat("-------------------------\n")
+      .bc_emit("\nDIFFERENCE IN PROPORTIONS\n")
+      .bc_emit("-------------------------\n")
 
       display_row(
         "Group 1",
@@ -579,8 +599,8 @@ bambagana <- function(task, x = NULL, y = NULL, ...,
       if (length(assumptions) &&
           !is.na(assumptions) &&
           nzchar(assumptions)) {
-        cat("\nAssumptions:\n")
-        cat(assumptions, "\n")
+        .bc_emit("\nAssumptions:\n")
+        .bc_emit(assumptions, "\n")
       }
     }
 
@@ -599,11 +619,11 @@ bambagana <- function(task, x = NULL, y = NULL, ...,
     difference <- estimates[1L] - estimates[2L]
     magnitude <- display_number(abs(difference))
 
-    cat("\nInterpretation:\n")
+    .bc_emit("\nInterpretation:\n")
 
     if (difference > 0) {
 
-      cat(
+      .bc_emit(
         "Group 1 has a sample mean ",
         magnitude,
         " units higher than Group 2.\n",
@@ -612,7 +632,7 @@ bambagana <- function(task, x = NULL, y = NULL, ...,
 
     } else if (difference < 0) {
 
-      cat(
+      .bc_emit(
         "Group 2 has a sample mean ",
         magnitude,
         " units higher than Group 1.\n",
@@ -621,7 +641,7 @@ bambagana <- function(task, x = NULL, y = NULL, ...,
 
     } else {
 
-      cat("The two groups have equal sample means.\n")
+      .bc_emit("The two groups have equal sample means.\n")
     }
 
     alpha <- 1 - conf
@@ -635,7 +655,7 @@ bambagana <- function(task, x = NULL, y = NULL, ...,
 
       if (p < alpha) {
 
-        cat(
+        .bc_emit(
           "The test provides evidence that the ",
           "population means differ.\n",
           sep = ""
@@ -643,7 +663,7 @@ bambagana <- function(task, x = NULL, y = NULL, ...,
 
       } else {
 
-        cat(
+        .bc_emit(
           "The test does not provide sufficient ",
           "evidence that the population means differ.\n",
           sep = ""
@@ -652,7 +672,7 @@ bambagana <- function(task, x = NULL, y = NULL, ...,
 
     } else {
 
-      cat(
+      .bc_emit(
         "The statistical conclusion concerns the ",
         "specified one-sided alternative.\n",
         sep = ""
@@ -688,16 +708,15 @@ bambagana <- function(task, x = NULL, y = NULL, ...,
       NULL
     }
 
-    bambagana_show(
-      result,
-      title = display_title
+    .bc_emit_view(
+      bambagana_show(result, title = display_title)
     )
 
   } else {
 
     # Preserve specialized count, percentage-point,
     # comparison, and bootstrap displays.
-    print(result)
+    .bc_emit_print(result)
   }
 
   if (task == "test two means") {
@@ -892,21 +911,21 @@ bambagana <- local({
 
       if (display) {
 
-        cat("\nBAMBAGANACI - ALL STATISTICAL FUNCTIONS\n")
-        cat("--------------------------------------\n")
-        cat(
+        .bc_emit("\nBAMBAGANACI - ALL STATISTICAL FUNCTIONS\n")
+        .bc_emit("--------------------------------------\n")
+        .bc_emit(
           "Use the readable command in bambagana().\n",
           "Additional arguments depend on the function.\n\n",
           sep = ""
         )
 
-        print(
+        .bc_emit_print(
           inventory,
           row.names = FALSE,
           right = FALSE
         )
 
-        cat(
+        .bc_emit(
           "\nExample:\n",
           "bambagana('confidence interval', scores)\n\n",
           "To suppress output, use display = FALSE.\n",
@@ -964,7 +983,7 @@ bambagana <- local({
 
       if (display) {
 
-        cat(
+        .bc_emit(
           "\n",
           toupper(requested),
           "\n",
@@ -976,7 +995,7 @@ bambagana <- local({
           sep = ""
         )
 
-        cat(
+        .bc_emit(
           "Function: ",
           technical_name,
           "\n\n",
@@ -984,7 +1003,7 @@ bambagana <- local({
         )
 
         # Preserve any function-specific print methods.
-        print(result)
+        .bc_emit_print(result)
       }
 
       return(invisible(result))
