@@ -1,20 +1,20 @@
 # Console output helpers. Statistical calculations and returned objects are unchanged.
-# Use message() so informational output can be suppressed with suppressMessages().
+# Informational output uses message() and can be suppressed with suppressMessages().
 .bc_emit <- function(..., sep = " ") {
   values <- paste(..., sep = sep, collapse = sep)
-  message(sub("\\n$", "", values))
+  message(sub("\n$", "", values))
   invisible(NULL)
 }
 
 .bc_emit_print <- function(x, ...) {
   lines <- utils::capture.output(print(x, ...))
-  if (length(lines)) message(paste(lines, collapse = "\\n"))
+  if (length(lines)) message(paste(lines, collapse = "\n"))
   invisible(x)
 }
 
 .bc_emit_view <- function(expr) {
   lines <- utils::capture.output(force(expr))
-  if (length(lines)) message(paste(lines, collapse = "\\n"))
+  if (length(lines)) message(paste(lines, collapse = "\n"))
   invisible(NULL)
 }
 
@@ -28,8 +28,8 @@
 #' The original statistical functions perform all calculations.
 #'
 #' By default, results are displayed in the console and returned
-#' invisibly. Set display = FALSE to suppress printing and obtain
-#' a visible return value.
+#' invisibly. Informational output can be suppressed with
+#' suppressMessages(), or set display = FALSE to return the result silently.
 #'
 #' @param task Name of the requested analysis.
 #' @param x First data vector, count pair, or formula.
