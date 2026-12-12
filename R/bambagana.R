@@ -22,25 +22,7 @@
 # bambaganaCI simple input interface v1
 # Usability revision: contextual errors and automatic display.
 
-#' Simple Statistical Analysis Interface
-#'
-#' Run common analyses using readable task names.
-#' The original statistical functions perform all calculations.
-#'
-#' By default, results are displayed in the console and returned
-#' invisibly. Informational output can be suppressed with
-#' suppressMessages(), or set display = FALSE to return the result silently.
-#'
-#' @param task Name of the requested analysis.
-#' @param x First data vector, count pair, or formula.
-#' @param y Optional second data vector or count pair.
-#' @param ... Additional named options.
-#' @param conf Confidence level between zero and one.
-#' @param display Whether to display a formatted result.
-#'
-#' @return The original statistical result, without alteration.
-#' @export
-bambagana <- function(task, x = NULL, y = NULL, ...,
+.bc_core_bambagana <- function(task, x = NULL, y = NULL, ...,
                       conf = 0.95, display = TRUE) {
 
   available <- c(
@@ -731,10 +713,24 @@ bambagana <- function(task, x = NULL, y = NULL, ...,
 
 # BEGIN BAMBAGANA COMPLETE FRIENDLY INTERFACE
 
-# Preserve the validated interface and its existing behavior.
-bambagana <- local({
-
-  original_bambagana <- bambagana
+# Public interface: one exported definition and an explicit internal core.
+#' Simple Statistical Analysis Interface
+#'
+#' Run common statistical analyses using readable task names. Existing
+#' calculations and return objects are preserved.
+#'
+#' Informational output is displayed by default. Use `display = FALSE` for
+#' silent programmatic access or `suppressMessages()` to suppress the
+#' messages using R's standard condition mechanism.
+#'
+#' @param task Character name of the analysis or its readable alias.
+#' @param ... Arguments passed unchanged to the selected statistical function.
+#' @param display Logical; whether to display a formatted informational summary.
+#' @return The selected statistical function's result. For the methods
+#'   catalog, an invisible list of supported commands is returned.
+#' @export
+bambagana <- function(task, ..., display = TRUE) {
+  original_bambagana <- .bc_core_bambagana
 
   normalize_task <- function(task) {
 
@@ -838,7 +834,7 @@ bambagana <- local({
     "help"
   )
 
-  function(task, ..., display = TRUE) {
+  # Validate and normalize once before dispatching the task.
 
     if (!is.character(task) ||
         length(task) != 1L ||
@@ -1023,8 +1019,7 @@ bambagana <- local({
       ),
       call. = FALSE
     )
-  }
-})
+}
 
 # END BAMBAGANA COMPLETE FRIENDLY INTERFACE
 
