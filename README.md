@@ -1,80 +1,64 @@
 # bambaganaCI
 
-**Confidence intervals and classical statistical inference in R**
+**Classical statistical inference in R**
 
-**Version 0.3.7 (CRAN resubmission candidate)** · 40 statistical functions · 43 public exports
+bambaganaCI helps R users find and run standard statistical analyses by task. Use `bambagana()` to get started with confidence intervals, hypothesis tests, regression, or other common procedures. Use the individual functions directly when you need their specific arguments or want to call the method by name. The package is designed for teaching and applied work with established statistical methods.
 
-**Authors:** Silas Bambil and Yasmeen Babagana. Both authors contributed equally to the original project.
+[Install](#install) · [Work through an example](#worked-example) · [Find a method](#find-a-method) · [Browse the repository](#repository-guide) · [Check the release](#release-and-validation)
 
-bambaganaCI provides a beginner-friendly `bambagana()` interface for descriptive statistics, confidence intervals, bootstrap methods, hypothesis testing, association measures, linear regression, analysis of variance, and power planning. The original statistical functions remain directly accessible. The package implements or interfaces with established methods rather than proposing new statistical theory.
+## Install
 
-## Why this package?
-
-Base R and established packages already provide the statistical procedures used here.
-The purpose of bambaganaCI is to make common inference tasks easier to find and
-run through one interface, not to introduce new estimators or replace those tools.
-Users can describe a task with readable names through `bambagana()`, browse
-available functions with `bambagana("all functions")`, and call the individual
-functions directly when they need their arguments or return values. The interface
-delegates calculations to the package's existing functions and retains the
-underlying statistical results.
-
-For example, `bambagana("confidence interval", x)` routes to the mean interval
-procedure; it does not choose a method based on the data. Users must still
-select procedures appropriate to their study design and assumptions.
-
-## Installation
-
-Install the maintained version from GitHub:
+Install the versioned GitHub release from R:
 
 ```r
-install.packages("remotes") # if needed
-remotes::install_github("sdbambil1/bambaganaCI", ref = "main")
+if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
+remotes::install_github("sdbambil1/bambaganaCI", ref = "v0.3.7", upgrade = "never")
 library(bambaganaCI)
 ```
 
-Version 0.3.7 is the final corrective candidate for CRAN resubmission. Prior versions and validation records are retained in Git history. For the exact source archive, use the versioned [GitHub release](https://github.com/sdbambil1/bambaganaCI/releases). **No CRAN acceptance or publication is claimed.**
+For the exact source archive and its checksum, see [v0.3.7](https://github.com/sdbambil1/bambaganaCI/releases/tag/v0.3.7).
 
-## Examples
+## Worked example
 
-```r
-library(bambaganaCI)
-scores <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)
-other  <- c(71, 79, 75, 82, 77, 85, 80, 74, 78, 81)
-bambagana("descriptive statistics", scores)
-bambagana("confidence interval", scores)
-bambagana("compare averages", scores, other)
-bambagana("hypothesis test", scores, mu = 70)
-bambagana("all functions")
-set.seed(1998)
-bambagana("bootstrap confidence interval", scores, B = 999)
-```
-
-For additional examples and method-specific assumptions, see the [package documentation](https://sdbambil1.github.io/bambaganaci.html), the installed help pages, and the getting-started vignette.
-
-## Methods and limitations
-
-Bootstrap inference for the population mean ordinarily assumes independent, identically distributed observations. Classical t intervals are exact under independent normal sampling with a common positive variance. Coverage and test behavior can differ under skewness, heavy tails, sparse observations, clustering, and other departures from the assumptions. This package does not automatically account for complex survey designs or serial dependence.
-
-## Validation
-
-Version 0.3.6 passed Linux, Windows and macOS checks under R 4.6.2, documentation regeneration, PDF manual compilation, and exact-archive CRAN-style checks on R-release and R-devel (0 errors, 0 warnings, 1 NOTE: New submission). Version 0.3.7 adds the final reference, interface and documentation corrections. Its exact archive, SHA-256 checksum and validation evidence are recorded through the release workflow. Technical checks do not establish nominal coverage under all data-generating processes.
-
-[Version 0.3.6 exact-archive validation](https://github.com/sdbambil1/bambaganaCI/actions/runs/48988259625) · [Current release validation](https://github.com/sdbambil1/bambaganaCI/actions/workflows/cran-submission-candidate.yml)
-
-## Console output and reusable results
-
-`bambagana()` returns the underlying statistical result. By default it displays an explanatory summary; use `display = FALSE` when assigning results programmatically. Informational output can also be suppressed through standard R conditions:
+**Estimate the population mean score and report a 95% confidence interval.** Under independent normal sampling, use a one-sample t interval.
 
 ```r
 scores <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)
-result <- bambagana("confidence interval", scores, display = FALSE)
-quiet_result <- suppressMessages(bambagana("confidence interval", scores))
-stopifnot(identical(result, quiet_result))
+result <- bambagana("confidence interval", scores, conf = 0.95, display = FALSE)
+print(result)
 ```
 
-Directly printing a result with `print(result)` is intentionally a display operation.
+The call saves the result without printing an informational summary. `print(result)` displays it on demand. The task name `"confidence interval"` maps to the mean t interval in this example; you can also call `mean_t_ci(scores, conf = 0.95)` directly. The package does not choose a method based on the data.
 
-## License and acknowledgements
+## Find a method
 
-MIT License. ChatGPT assisted with code development, troubleshooting, testing, and documentation. The authors remain responsible for the software and its statistical claims.
+```r
+bambagana("methods")         # Common tasks and example calls
+bambagana("all functions")   # Full catalogue and function arguments
+?bambagana                  # Interface, inputs and return values
+```
+
+The catalogue covers descriptive statistics, confidence intervals, bootstrap methods, hypothesis tests, association, regression, ANOVA, and power planning. With `display = FALSE`, you can save the catalogue or an analysis result without the informational output. This setting does not suppress warnings or errors.
+
+Check the assumptions for the method you choose. For example, the ordinary bootstrap for a mean assumes independent, identically distributed observations. The package does not automatically account for complex survey designs or serial dependence.
+
+## Repository guide
+
+| I want to… | Start here |
+| --- | --- |
+| Learn the interface | [Getting-started vignette](vignettes/getting-started.Rmd) and [interface reference](man/bambagana.Rd) |
+| Learn the bootstrap methods | [Bootstrap mean vignette](vignettes/bootstrap-mean.Rmd) |
+| Look up an argument or inspect the implementation | [Method documentation](man/) and [R source](R/) |
+| Inspect the regression tests | [Test suite](tests/testthat/) |
+| See what changed or report a problem | [Release notes](NEWS.md) and [GitHub Issues](https://github.com/sdbambil1/bambaganaCI/issues) |
+| Read the original project report | [PDF](Project_Report_Bambil_Babagana.pdf) and [R Markdown source](Project_Report_Bambil_Babagana.Rmd) |
+
+## Release and validation
+
+**v0.3.7 is the CRAN resubmission candidate.** The [exact source archive](https://github.com/sdbambil1/bambaganaCI/releases/download/v0.3.7/bambaganaCI_0.3.7.tar.gz) passed CRAN-style checks on R-release and R-devel in the [same validation run](https://github.com/sdbambil1/bambaganaCI/actions/runs/48991491693). The [GitHub release](https://github.com/sdbambil1/bambaganaCI/releases/tag/v0.3.7) includes the archive, SHA-256 checksum, check logs, session information, and source commit. The current README is maintained separately from that archive.
+
+## Authors and license
+
+Silas Bambil and Yasmeen Babagana contributed equally to the original project. The package is released under the [MIT License](LICENSE.md).
+
+ChatGPT assisted with code development, troubleshooting, testing, and documentation. The authors remain responsible for the software and its statistical claims.
