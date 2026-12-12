@@ -54,7 +54,10 @@ FALSE marks a row excluded by the declared inclusion rule.}
 include excludes any row.}
 }
 \value{
-Checked inputs, eligible methods and an audit record.
+Checked inputs, an eligibility table with method-specific cautions,
+and an audit record. For paired data the audit counts pairs with a missing
+visit separately from matched pairs with a missing outcome, and reports
+how many rows were excluded for each reason.
 }
 \description{
 Check data against a declared study design

@@ -1,68 +1,89 @@
 # bambaganaCI
 
-**Classical statistical inference in R**
+bambaganaCI is an R package for confidence intervals and classical statistical inference. If the same people were measured twice, match their records by participant ID before estimating the change. The checked workflow lets you declare the study design, see which methods fit it and account for the records used in the analysis. You choose the method; the package does not choose it from the data.
 
-bambaganaCI helps R users find and run standard statistical analyses by task. Use `bambagana()` to get started with confidence intervals, hypothesis tests, regression, or other common procedures. Use the individual functions directly when you need their specific arguments or want to call the method by name. The package is designed for teaching and applied work with established statistical methods.
-
-[Install](#install) · [Work through an example](#worked-example) · [Find a method](#find-a-method) · [Browse the repository](#repository-guide) · [Check the release](#release-and-validation)
-
-## v0.3.8 review candidate
-
-The [checked-analysis vignette](vignettes/checked-analysis.Rmd) documents the review branch's workflow for CSV or data-frame input, study-design checks, paired analyses, interval comparisons, inclusion-rule sensitivity and audit records. This branch is for review; the installation instructions below still point to the frozen v0.3.7 release.
-
-## Install
-
-Install the versioned GitHub release from R:
-
-```r
-if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
-remotes::install_github("sdbambil1/bambaganaCI", ref = "v0.3.7", upgrade = "never")
-library(bambaganaCI)
-```
-
-For the exact source archive and its checksum, see [v0.3.7](https://github.com/sdbambil1/bambaganaCI/releases/tag/v0.3.7).
+[Worked example](#worked-example) · [Install](#install) · [Find a method](#find-a-method) · [Repository guide](#repository-guide) · [Release status](#release-and-validation)
 
 ## Worked example
 
-**Estimate the population mean score and report a 95% confidence interval.** Under independent normal sampling, use a one-sample t interval.
+**How much did assessment scores change after a lesson?** Each row gives one participant's score at one visit. The follow-up rows are in a different order from the baseline rows. The analysis matches them by ID and estimates the mean change, defined as after minus before.
+
+This example uses the [v0.3.8 review candidate](#install). It creates a small CSV so you can run it as written. To use your own data, start at `bambagana_read()` with the path to your file or an R data frame.
 
 ```r
-scores <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)
-result <- bambagana("confidence interval", scores, conf = 0.95, display = FALSE)
-print(result)
+library(bambaganaCI)
+
+csv <- tempfile(fileext = ".csv")
+writeLines(c(
+  "participant,visit,score",
+  "01,before,50", "02,before,60", "03,before,70", "04,before,80",
+  "04,after,84", "02,after,61", "01,after,52", "03,after,73"
+), csv)
+
+input <- bambagana_read(csv, source = "Illustrative assessment scores")
+unlink(csv)
+checked <- bambagana_check(
+  input, design = "paired_mean", outcome = "score",
+  id = "participant", time = "visit", occasions = c("before", "after")
+)
+checked$methods
+
+fit <- bambagana_analyse(checked, method = "paired_t", conf = 0.95)
+fit$table
+fit$audit[c("read", "used", "excluded", "n", "contrast",
+            "excluded_pairs", "exclusion_counts")]
 ```
 
-The call saves the result without printing an informational summary. `print(result)` displays it on demand. The task name `"confidence interval"` maps to the mean t interval in this example; you can also call `mean_t_ci(scores, conf = 0.95)` directly. The package does not choose a method based on the data.
+Using four complete pairs, the estimated change was **2.50 points** (95% t interval: **0.45 to 4.55**). The interval uses one difference per participant and assumes independent participants and normally distributed differences for exact small-sample inference. It does not establish that the lesson caused the change.
+
+If a visit or outcome is missing, the check stops by default. When a complete-pair analysis is appropriate, set `missing = "omit"`. The audit distinguishes participants missing a visit from those with records at both visits but a missing outcome. The [worked vignette](vignettes/checked-analysis.Rmd) also shows how to compare intervals and report sensitivity to an inclusion rule.
+
+## Install
+
+**v0.3.8 is a review candidate, not a published release.** To try the checked workflow from the draft branch:
+
+```r
+remotes::install_github("sdbambil1/bambaganaCI", ref = "consolidated-inference", upgrade = "never")
+```
+
+**v0.3.7 is the published GitHub release.** For that version:
+
+```r
+remotes::install_github("sdbambil1/bambaganaCI", ref = "v0.3.7", upgrade = "never")
+```
 
 ## Find a method
 
+The task menu and direct functions remain available. For example, `bambagana("confidence interval", scores)` calls the one-sample t interval; the equivalent direct call is `mean_t_ci(scores)`. That task name is an alias, not a recommendation based on the sample.
+
 ```r
 bambagana("methods")         # Common tasks and example calls
-bambagana("all functions")   # Full catalogue and function arguments
+bambagana("all functions")   # Catalogue and function arguments
 ?bambagana                  # Interface, inputs and return values
 ```
 
-The catalogue covers descriptive statistics, confidence intervals, bootstrap methods, hypothesis tests, association, regression, ANOVA, and power planning. With `display = FALSE`, you can save the catalogue or an analysis result without the informational output. This setting does not suppress warnings or errors.
-
-Check the assumptions for the method you choose. For example, the ordinary bootstrap for a mean assumes independent, identically distributed observations. The package does not automatically account for complex survey designs or serial dependence.
+Use `display = FALSE` to save a result without its informational summary. Warnings and errors remain visible. The checked workflow does not cover complex survey data, clustered samples or general repeated measures.
 
 ## Repository guide
 
 | I want to… | Start here |
 | --- | --- |
-| Learn the interface | [Getting-started vignette](vignettes/getting-started.Rmd) and [interface reference](man/bambagana.Rd) |
+| Check a data table, compare methods or review exclusions | [Checked-analysis vignette](vignettes/checked-analysis.Rmd) |
+| Find and run a method directly | [Getting-started vignette](vignettes/getting-started.Rmd) and [interface reference](man/bambagana.Rd) |
 | Learn the bootstrap methods | [Bootstrap mean vignette](vignettes/bootstrap-mean.Rmd) |
-| Look up an argument or inspect the implementation | [Method documentation](man/) and [R source](R/) |
+| Look up arguments or inspect the calculations | [Method documentation](man/) and [R source](R/) |
 | Inspect the regression tests | [Test suite](tests/testthat/) |
 | See what changed or report a problem | [Release notes](NEWS.md) and [GitHub Issues](https://github.com/sdbambil1/bambaganaCI/issues) |
 | Read the original project report | [PDF](Project_Report_Bambil_Babagana.pdf) and [R Markdown source](Project_Report_Bambil_Babagana.Rmd) |
 
 ## Release and validation
 
-**v0.3.7 is the CRAN resubmission candidate.** The [exact source archive](https://github.com/sdbambil1/bambaganaCI/releases/download/v0.3.7/bambaganaCI_0.3.7.tar.gz) passed CRAN-style checks on R-release and R-devel in the [same validation run](https://github.com/sdbambil1/bambaganaCI/actions/runs/48991491693). The [GitHub release](https://github.com/sdbambil1/bambaganaCI/releases/tag/v0.3.7) includes the archive, SHA-256 checksum, check logs, session information, and source commit. The current README is maintained separately from that archive.
+[v0.3.8 is under review in PR #4](https://github.com/sdbambil1/bambaganaCI/pull/4). The pull request tracks the candidate's source and checks. It has not been published or submitted to CRAN.
+
+The [v0.3.7 GitHub release](https://github.com/sdbambil1/bambaganaCI/releases/tag/v0.3.7) remains unchanged. It includes the source archive, SHA-256 checksum, check logs, session information and source commit.
 
 ## Authors and license
 
 Silas Bambil and Yasmeen Babagana contributed equally to the original project. The package is released under the [MIT License](LICENSE.md).
 
-ChatGPT assisted with code development, troubleshooting, testing, and documentation. The authors remain responsible for the software and its statistical claims.
+ChatGPT assisted with code development, troubleshooting, testing and documentation. The authors remain responsible for the software and its statistical claims.

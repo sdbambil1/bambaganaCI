@@ -45,6 +45,35 @@ test_that("incomplete pairs require an explicit choice and are counted", {
   expect_error(bambagana_check(data.frame(x = c("1", "2")), "one_mean", "x"), "finite numeric")
 })
 
+test_that("pair and row exclusions are separate and reconcile without overlap", {
+  fixture <- rbind(paired_fixture(), data.frame(
+    person = "05", visit = c("before", "after"), score = c(90, 95)
+  ))
+  fixture <- fixture[-5, ]           # Participant 01 has no follow-up.
+  fixture$score[c(1, 5)] <- NA_real_  # Orphan outcome and a matched missing outcome.
+  check <- function(data, missing) bambagana_check(
+    data, "paired_mean", "score", id = "person", time = "visit",
+    occasions = c("before", "after"), missing = missing, include = data$person != "05",
+    inclusion_rule = "Exclude flagged participant"
+  )
+  expect_error(check(fixture, "error"),
+               "1 missing a visit; 1 with both visits but a missing outcome")
+  fit <- bambagana_analyse(check(fixture, "omit"), "paired_t")
+  audit <- fit$audit
+  expect_equal(audit$excluded_pairs, c(missing_visit = 1L, missing_outcome = 1L))
+  expect_equal(audit$exclusion_counts,
+               c(inclusion_rule = 2L, missing_visit = 1L, missing_outcome = 2L))
+  expect_equal(audit$incomplete_pairs, sum(audit$excluded_pairs))
+  expect_equal(audit$excluded_after_rule, 3)
+  expect_equal(audit$excluded, sum(audit$exclusion_counts))
+  expect_equal(audit$read, audit$used + audit$excluded)
+  expect_equal(audit$n, c(pairs = 2))
+  expect_equal(fit$table$estimate, 3.5)
+  shuffled <- check(fixture[rev(seq_len(nrow(fixture))), ], "omit")
+  expect_equal(shuffled$audit$exclusion_counts, audit$exclusion_counts)
+  expect_equal(shuffled$audit$excluded_pairs, audit$excluded_pairs)
+})
+
 test_that("independent data routes match the existing analysis functions", {
   d <- data.frame(g = rep(c("A", "B"), each = 4),
                   score = c(1, 6, 8, 9, 3, 4, 7, 9),
@@ -144,6 +173,29 @@ test_that("preflight reports the legacy boundary and rejects malformed input", {
   expect_error(bambagana_read(missing_header), "same number of fields")
   expect_error(bambagana_check(data.frame(id = c("a", "a"), y = 1:2),
                 "one_mean", "y", id = "id"), "unique")
+})
+
+test_that("preflight shows sparse legacy cautions before running either method", {
+  check <- function(n, events) {
+    d <- data.frame(group = rep(c("A", "B"), n),
+      event = c(rep(c(1, 0), c(events[1L], n[1L] - events[1L])),
+                rep(c(1, 0), c(events[2L], n[2L] - events[2L]))))
+    bambagana_check(d, "independent_proportions", "event", group = "group",
+      groups = c("A", "B"), event = 1, non_event = 0)
+  }
+  for (events in list(c(1, 4), c(9, 36))) {
+    # Pooled expected counts in the smaller group are one and nine.
+    checked <- check(c(10, 40), events)
+    expect_identical(checked$methods$eligible, c(TRUE, TRUE))
+    expect_match(checked$methods$reason[2L], "expected cell count is below 5")
+    expect_false(grepl("Caution", checked$methods$reason[1L], fixed = TRUE))
+    expect_warning(bambagana_analyse(checked, "legacy"), "approximation")
+  }
+  boundary <- check(c(10, 40), c(5, 20))
+  expect_identical(boundary$methods$reason[2L], "Input checks passed for the declared design")
+  complete <- check(c(10, 40), c(10, 40))
+  expect_identical(complete$methods$eligible, c(TRUE, FALSE))
+  expect_match(complete$methods$reason[2L], "Zero pooled margin")
 })
 
 test_that("enumeration reproduces the sparse independent-binomial comparison", {

@@ -3,6 +3,7 @@
 ## 0.3.8
 
 - Added a checked workflow for data frames and CSV files, with declared column roles and participant matching by ID and occasion.
+- Flagged sparse expected counts before users select the legacy two-proportion interval. Reported missing visits and missing outcomes separately in paired-data audits.
 - Added an exact conditional test for paired binary outcomes, a Newcombe option for independent proportion differences, and an explicit diagnostic for undefined two-proportion chi-square tests.
 - Added method comparisons, result tables, interval plots and audit records. The existing direct analysis functions remain available.
 - Made the threshold used for printed test conclusions configurable.

@@ -28,10 +28,11 @@ checked_scores <- bambagana_check(data, design = 'paired_mean', outcome = 'score
 checked_scores$methods
 fit <- bambagana_analyse(checked_scores, method = 'paired_t')
 fit$table
-fit$audit[c('read', 'excluded', 'used', 'n', 'contrast')]
+fit$audit[c('read', 'excluded', 'used', 'n', 'contrast',
+  'excluded_pairs', 'exclusion_counts')]
 ```
 
-The estimated change is 2.5 score points. Report the interval in score points and the number of complete pairs. Missing outcomes or unmatched records stop the default workflow. If complete-pair analysis is appropriate for the question, request it with `missing = 'omit'`; the audit reports how many rows and pairs were excluded. Missing IDs and duplicate ID/occasion cells stop regardless of the missing-outcome policy.
+The estimated change is 2.5 score points. Report the interval in score points and the number of complete pairs. Missing outcomes or unmatched records stop the default workflow. If complete-pair analysis is appropriate for the question, request it with `missing = 'omit'`. The audit distinguishes a missing visit (one observed row excluded) from a missing outcome in a matched pair (two observed rows excluded). Rows excluded by a declared inclusion rule are counted separately, before pair matching. Missing IDs and duplicate ID/occasion cells stop regardless of the missing-outcome policy.
 
 ## Sensitivity to a declared inclusion rule
 
@@ -61,11 +62,12 @@ outcomes <- data.frame(group = rep(c('A', 'B'), c(20, 20)),
 checked <- bambagana_check(outcomes, design = 'independent_proportions',
   outcome = 'outcome', group = 'group', groups = c('A', 'B'),
   event = 'yes', non_event = 'no')
+checked$methods
 fit <- bambagana_analyse(checked, 'newcombe')
 fit$table
 ```
 
-To compare with the original asymptotic interval, supply `compare = 'legacy'` and keep any small-count warning visible. This compares procedures on the same observations and at the same confidence level. It does not select the best procedure from the data.
+Before any interval is calculated, the eligibility table flags that the legacy normal approximation may be unreliable: at least one expected event or non-event count under a common proportion is below five. The method remains available unless the pooled margin is zero. To compare it with Newcombe's interval, supply `compare = 'legacy'` and keep any small-count warning visible. Both procedures use the same observations and confidence level. The check does not choose a method for you.
 
 ## Comparing intervals for a mean
 

@@ -100,7 +100,10 @@ bambagana_read <- function(input, source = NULL) {
 #'   include excludes any row.
 #' @param sampling Declare independent units (independent pairs for paired data).
 #'   Clustered, survey and other repeated-measure designs are not supported.
-#' @return Checked inputs, eligible methods and an audit record.
+#' @return Checked inputs, an eligibility table with method-specific cautions,
+#'   and an audit record. For paired data the audit counts pairs with a missing
+#'   visit separately from matched pairs with a missing outcome, and reports
+#'   how many rows were excluded for each reason.
 #' @export
 bambagana_check <- function(data, design, outcome, group = NULL, groups = NULL,
                             id = NULL, time = NULL, occasions = NULL,
@@ -182,6 +185,7 @@ bambagana_check <- function(data, design, outcome, group = NULL, groups = NULL,
   y[no_y] <- NA
   dropped <- 0L
   incomplete <- 0L
+  excluded_pairs <- NULL
   contrast <- NULL
   if (paired) {
     key <- col(id, "participant ID")
@@ -197,10 +201,17 @@ bambagana_check <- function(data, design, outcome, group = NULL, groups = NULL,
     first <- which(visit == lev[1L]); second <- which(visit == lev[2L])
     ids <- unique(c(key[first], key[second]))
     ia <- first[match(ids, key[first])]; ib <- second[match(ids, key[second])]
-    keep <- !is.na(ia) & !is.na(ib) & !is.na(y[ia]) & !is.na(y[ib])
-    incomplete <- sum(!keep)
+    matched <- !is.na(ia) & !is.na(ib)
+    missing_outcome <- matched & (is.na(y[ia]) | is.na(y[ib]))
+    keep <- matched & !missing_outcome
+    excluded_pairs <- c(missing_visit = sum(!matched),
+                        missing_outcome = sum(missing_outcome))
+    incomplete <- sum(excluded_pairs)
     if (incomplete && missing == "error")
-      stop("Incomplete or unmatched pairs; correct the data or use missing = 'omit'.", call. = FALSE)
+      stop("Incomplete or unmatched pairs (", excluded_pairs[["missing_visit"]],
+        " missing a visit; ", excluded_pairs[["missing_outcome"]],
+        " with both visits but a missing outcome). Correct the data or use missing = 'omit'.",
+        call. = FALSE)
     a <- y[ib[keep]]; b <- y[ia[keep]]
     retained <- positions[c(ia[keep], ib[keep])]
     dropped <- nrow(d) - 2 * length(a)
@@ -228,7 +239,7 @@ bambagana_check <- function(data, design, outcome, group = NULL, groups = NULL,
     stop("Too few usable observations for the declared analysis.", call. = FALSE)
   m <- .bc_workflow_methods(design)
   allowed <- rep(TRUE, length(m))
-  reasons <- unname(m)
+  reasons <- rep("Input checks passed for the declared design", length(m))
   if (design == "one_mean") {
     constant <- all(a == a[1])
     allowed[names(m) == "t"] <- !constant
@@ -249,13 +260,32 @@ bambagana_check <- function(data, design, outcome, group = NULL, groups = NULL,
     allowed[] <- FALSE
     reasons[] <- "Both groups have no sample variation"
   }
-  if (design == "independent_proportions" &&
-      (sum(a) + sum(b) == 0L || sum(a) + sum(b) == length(a) + length(b))) {
-    allowed[names(m) == "legacy"] <- FALSE
-    reasons[names(m) == "legacy"] <- "Zero pooled margin: the legacy interval degenerates"
+  if (design == "independent_proportions") {
+    legacy <- names(m) == "legacy"
+    group_sizes <- c(length(a), length(b))
+    events <- sum(a) + sum(b)
+    total <- sum(group_sizes)
+    if (events == 0 || events == total) {
+      allowed[legacy] <- FALSE
+      reasons[legacy] <- "Zero pooled margin: the legacy interval degenerates"
+    } else {
+      # Expected event and non-event counts under the common-proportion model.
+      pooled <- events / total
+      expected_counts <- cbind(group_sizes * pooled, group_sizes * (1 - pooled))
+      if (any(expected_counts < 5)) {
+        reasons[legacy] <- paste(
+          "Caution: an expected cell count is below 5;",
+          "the legacy normal approximation may be unreliable"
+        )
+      }
+    }
   }
   used <- if (paired) 2L * length(a) else length(a) + length(b)
-  reasons[allowed] <- "Input checks passed for the declared design"
+  # A missing visit leaves one observed row; a missing outcome removes both
+  # rows of an otherwise matched pair. Apply the inclusion rule first.
+  excluded_rows <- if (paired) {
+    excluded_pairs * c(missing_visit = 1L, missing_outcome = 2L)
+  } else c(missing_outcome = dropped)
   audit <- list(source = data$source, input_fingerprint = fingerprint,
     fingerprint_algorithm = "MD5 of R serialization version 2",
     design = design, sampling = sampling,
@@ -268,8 +298,8 @@ bambagana_check <- function(data, design, outcome, group = NULL, groups = NULL,
     inclusion_rule = inclusion_rule, excluded_by_rule = sum(!include),
     excluded_after_rule = dropped,
     missing_outcomes_after_rule = sum(no_y), incomplete_pairs = incomplete,
-    exclusion_counts = c(inclusion_rule = sum(!include),
-      incomplete_pairs_or_missing_outcomes = dropped),
+    excluded_pairs = excluded_pairs,
+    exclusion_counts = c(inclusion_rule = sum(!include), excluded_rows),
     n = if (paired) c(pairs = length(a)) else if (grouped)
       c(group_1 = length(a), group_2 = length(b)) else c(observations = length(a)),
     contrast = contrast,
