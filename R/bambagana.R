@@ -726,8 +726,9 @@
 #' @param task Character name of the analysis or its readable alias.
 #' @param ... Arguments passed unchanged to the selected statistical function.
 #' @param display Logical; whether to display a formatted informational summary.
-#' @return The selected statistical function's result. For the methods
-#'   catalog, an invisible list of supported commands is returned.
+#' @return The underlying analysis result. `"methods"` and `"help"` return
+#'   an invisible character vector; `"all functions"` returns an invisible
+#'   data frame of available function signatures.
 #' @export
 bambagana <- function(task, ..., display = TRUE) {
   original_bambagana <- .bc_core_bambagana
