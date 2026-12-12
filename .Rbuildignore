@@ -7,3 +7,4 @@
 ^validate_exp100\.R$
 ^validation_exp100_.*\.(csv|txt)$
 ^changed-files\.txt$
+^cran-comments\.md$

@@ -4,16 +4,35 @@
 \alias{bambagana_read}
 \title{Read tabular data}
 \usage{
-bambagana_read(input, source = NULL)
+bambagana_read(input, source = NULL, na_strings = NULL)
 }
 \arguments{
 \item{input}{A data frame or the path to a local CSV file.}
 
 \item{source}{Optional short dataset label for reports.}
+
+\item{na_strings}{CSV-only character vector of missing-value codes in
+addition to blank fields. The default \code{NULL} recognises \code{"NA"};
+use \code{character()} to treat only blank fields as missing.}
 }
 \value{
 A tabular input object. No rows are omitted.
 }
 \description{
 Read tabular data
+}
+\details{
+CSV fields are retained as text until their roles are checked.
+A code matching an explicitly declared group, occasion or binary outcome
+label is kept as that label. If a participant ID is itself a missing-value
+code, change \code{na_strings} so the ID is not flagged as missing. Use
+different labels for actual missing values and observed categories.
+}
+\examples{
+file <- tempfile(fileext = ".csv")
+utils::write.csv(data.frame(id = c("01", "02"), score = c(8, NA)),
+                 file, row.names = FALSE)
+input <- bambagana_read(file, na_strings = "NA")
+input
+unlink(file)
 }

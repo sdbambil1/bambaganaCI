@@ -4,6 +4,10 @@
 
 - Added a checked workflow for data frames and CSV files, with declared column roles and participant matching by ID and occasion.
 - Flagged sparse expected counts before users select the legacy two-proportion interval. Reported missing visits and missing outcomes separately in paired-data audits.
+- Recognised default and declared CSV missing codes without silently changing declared categories or accepting missing participant IDs. Kept missing-value rules in the audit.
+- Diagnosed undefined classical tests and intervals instead of returning missing p-values or degenerate limits on zero-information inputs. The legacy two-proportion interval now stops at zero pooled margins; the Newcombe interval remains available.
+- Kept a stable named list of method results under comparison, labelled shared bootstrap resamples accurately, and clarified which reporting controls apply to intervals and tests.
+- Added executable help examples for the four checked-workflow functions and `compare_mean_ci()`.
 - Added an exact conditional test for paired binary outcomes, a Newcombe option for independent proportion differences, and an explicit diagnostic for undefined two-proportion chi-square tests.
 - Added method comparisons, result tables, interval plots and audit records. The existing direct analysis functions remain available.
 - Made the threshold used for printed test conclusions configurable.

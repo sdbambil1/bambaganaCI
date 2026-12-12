@@ -62,3 +62,13 @@ how many rows were excluded for each reason.
 \description{
 Check data against a declared study design
 }
+\examples{
+scores <- data.frame(group = rep(c("A", "B"), each = 3),
+                     score = c(4, 7, 8, 3, 4, 6))
+checked <- bambagana_check(scores, "independent_means", "score",
+  group = "group", groups = c("A", "B"))
+checked$methods
+}
+\seealso{
+\code{\link[=bambagana_read]{bambagana_read()}}, \code{\link[=bambagana_analyse]{bambagana_analyse()}}
+}

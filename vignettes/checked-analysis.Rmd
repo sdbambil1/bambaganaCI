@@ -34,6 +34,8 @@ fit$audit[c('read', 'excluded', 'used', 'n', 'contrast',
 
 The estimated change is 2.5 score points. Report the interval in score points and the number of complete pairs. Missing outcomes or unmatched records stop the default workflow. If complete-pair analysis is appropriate for the question, request it with `missing = 'omit'`. The audit distinguishes a missing visit (one observed row excluded) from a missing outcome in a matched pair (two observed rows excluded). Rows excluded by a declared inclusion rule are counted separately, before pair matching. Missing IDs and duplicate ID/occasion cells stop regardless of the missing-outcome policy.
 
+CSV blanks and the text `NA` are treated as missing by default in the selected columns. You can supply another set of codes with `na_strings` when reading the file. A declared group, occasion or event label takes precedence over a missing code with the same spelling. If `NA` is an actual participant ID, use different missing codes in the file and declare them explicitly. The audit records the chosen CSV codes. Never put identifiers or sensitive values in the dataset label or an inclusion-rule description.
+
 ## Sensitivity to a declared inclusion rule
 
 Suppose one follow-up was flagged by a rule written before examining the scores. Compare the analysis that retains that pair with one that excludes **both** of its rows. This is a sensitivity comparison, not a rule for discarding inconvenient observations.
@@ -80,7 +82,7 @@ comparison$table
 plot(comparison)
 ```
 
-The bootstrap methods share resamples in this comparison. The plot uses the saved bounds. It does not rerun the bootstrap. Differences in widths on one sample are not differences in long-run coverage.
+The two bootstrap methods share resamples in this comparison; the t method does not resample. Both method results are saved in the named `comparison$result` list. Requesting another method with the same seed and data does not change the seeded result for an existing method. The plot uses the saved bounds, does not rerun the bootstrap, and accepts an axis label such as `plot(comparison, xlab = "Score points")`. Differences in widths on one sample are not differences in long-run coverage.
 
 ## Paired binary outcomes
 

@@ -20,9 +20,9 @@ input data, design, column roles and contrast.}
 
 \item{method}{One method eligible under both rules.}
 
-\item{conf}{Confidence level for intervals.}
+\item{conf}{Confidence level for intervals. Omit for the paired binary test.}
 
-\item{alpha}{Optional significance threshold for a test.}
+\item{alpha}{Optional significance threshold for the paired binary test.}
 
 \item{B}{Number of resamples for a bootstrap comparison.}
 
@@ -41,4 +41,15 @@ Comparisons describe sensitivity to the declared inclusion and
 missing-data rules. They do not show which rule is preferable. Bootstrap
 draws are reproducible under a supplied seed, but samples with different
 retained rows need not share resampled observations.
+}
+\examples{
+scores <- data.frame(score = c(3, 4, 7, 8, 10, 12))
+all_scores <- bambagana_check(scores, "one_mean", "score")
+restricted <- bambagana_check(scores, "one_mean", "score",
+  include = c(TRUE, TRUE, TRUE, TRUE, TRUE, FALSE),
+  inclusion_rule = "Exclude the prespecified flagged row")
+bambagana_sensitivity(all_scores, restricted, "t")$table
+}
+\seealso{
+\code{\link[=bambagana_check]{bambagana_check()}}, \code{\link[=bambagana_analyse]{bambagana_analyse()}}
 }

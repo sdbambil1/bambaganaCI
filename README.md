@@ -36,7 +36,7 @@ fit$audit[c("read", "used", "excluded", "n", "contrast",
 
 Using four complete pairs, the estimated change was **2.50 points** (95% t interval: **0.45 to 4.55**). The interval uses one difference per participant and assumes independent participants and normally distributed differences for exact small-sample inference. It does not establish that the lesson caused the change.
 
-If a visit or outcome is missing, the check stops by default. When a complete-pair analysis is appropriate, set `missing = "omit"`. The audit distinguishes participants missing a visit from those with records at both visits but a missing outcome. The [worked vignette](vignettes/checked-analysis.Rmd) also shows how to compare intervals and report sensitivity to an inclusion rule.
+If a visit or outcome is missing, the check stops by default. When a complete-pair analysis is appropriate, set `missing = "omit"`. The audit distinguishes participants missing a visit from those with records at both visits but a missing outcome. CSV blanks and `NA` are recognised by default. If your file uses another missing-value code, declare it with `bambagana_read(csv, na_strings = c("NA", "MISSING"))`. See the [worked vignette](vignettes/checked-analysis.Rmd) for examples of comparing intervals and assessing sensitivity to an inclusion rule.
 
 ## Install
 
@@ -58,11 +58,13 @@ The task menu and direct functions remain available. For example, `bambagana("co
 
 ```r
 bambagana("methods")         # Common tasks and example calls
-bambagana("all functions")   # Catalogue and function arguments
+bambagana("all functions")   # The original 40 statistical functions and their arguments
 ?bambagana                  # Interface, inputs and return values
 ```
 
 Use `display = FALSE` to save a result without its informational summary. Warnings and errors remain visible. The checked workflow does not cover complex survey data, clustered samples or general repeated measures.
+
+Use `conf` for an interval and `alpha` for a test verdict. In the checked workflow, paired binary data produce an estimated change and an exact test, not an interval for the change.
 
 ## Repository guide
 

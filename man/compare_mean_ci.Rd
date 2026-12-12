@@ -31,3 +31,8 @@ bootstrap_mean_ci() preserves sample() resampling for non-BCa methods.
 Consequently, identical RNG seeds need not yield identical replicates
 between these two interfaces.
 }
+\examples{
+scores <- c(2, 3, 4, 6, 8, 9, 11, 15)
+compare_mean_ci(scores, B = 499,
+                methods = c("percentile", "basic", "t"))
+}

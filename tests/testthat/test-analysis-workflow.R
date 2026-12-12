@@ -45,6 +45,48 @@ test_that("incomplete pairs require an explicit choice and are counted", {
   expect_error(bambagana_check(data.frame(x = c("1", "2")), "one_mean", "x"), "finite numeric")
 })
 
+test_that("default and declared CSV missing codes agree with data-frame omission", {
+  d <- paired_fixture()
+  d$score[8] <- NA_real_
+  path <- tempfile(fileext = ".csv")
+  on.exit(unlink(path))
+  utils::write.csv(d, path, row.names = FALSE)
+  expect_error(check_fixture(path), "1 with both visits but a missing outcome")
+  reference <- bambagana_analyse(check_fixture(d, "omit"), "paired_t")
+  from_csv <- bambagana_analyse(check_fixture(path, "omit"), "paired_t")
+  expect_identical(from_csv$table, reference$table)
+  expect_identical(from_csv$audit$exclusion_counts, reference$audit$exclusion_counts)
+  expect_identical(from_csv$audit$csv_missing_codes, c("", "NA"))
+  utils::write.csv(d, path, row.names = FALSE, na = "MISSING")
+  expect_error(check_fixture(path, "omit"), "nonnumeric")
+  input <- bambagana_read(path, na_strings = "MISSING")
+  expect_identical(input$data$person[1L], "01")
+  expect_identical(bambagana_analyse(check_fixture(input, "omit"), "paired_t")$table,
+                   reference$table)
+  expect_error(bambagana_read(path, na_strings = NA_character_), "without missing values")
+  expect_error(bambagana_read(d, na_strings = "MISSING"), "for CSV files")
+})
+
+test_that("CSV missing codes do not silently remove declared categories or valid IDs", {
+  path <- tempfile(fileext = ".csv")
+  on.exit(unlink(path))
+  d <- paired_fixture()
+  d$person[d$person == "04"] <- "NA"
+  utils::write.csv(d, path, row.names = FALSE)
+  expect_error(check_fixture(path, "omit"), "Missing participant ID")
+  checked <- check_fixture(bambagana_read(path, na_strings = character()))
+  expect_equal(checked$audit$n, c(pairs = 4L))
+  d$person[1] <- NA_character_
+  utils::write.csv(d, path, row.names = FALSE)
+  expect_error(check_fixture(path, "omit"), "Missing participant ID")
+  writeLines(c("group,event", "NA,NA", "NA,no", "B,NA", "B,no", "B,"), path)
+  checked <- bambagana_check(path, "independent_proportions", "event", group = "group",
+    groups = c("NA", "B"), event = "NA", non_event = "no", missing = "omit")
+  expect_equal(checked$audit$n, c(group_1 = 2L, group_2 = 2L))
+  expect_equal(checked$audit$exclusion_counts, c(inclusion_rule = 0L, missing_outcome = 1L))
+  expect_equal(bambagana_analyse(checked, "newcombe")$table$estimate, 0)
+})
+
 test_that("pair and row exclusions are separate and reconcile without overlap", {
   fixture <- rbind(paired_fixture(), data.frame(
     person = "05", visit = c("before", "after"), score = c(90, 95)
@@ -102,8 +144,8 @@ test_that("sparse score intervals are nondegenerate, signed and bounded", {
   r <- proportion_difference_ci(7, 12, 2, 10, method = "newcombe")
   expect_equal(c(w$lower, w$upper), -c(r$upper, r$lower))
   expect_true(w$lower >= -1 && w$upper <= 1)
-  legacy <- suppressWarnings(proportion_difference_ci(0, 10, 0, 10))
-  expect_equal(c(legacy$lower, legacy$upper), c(0, 0))
+  expect_error(proportion_difference_ci(0, 10, 0, 10), "use method = 'newcombe'")
+  expect_error(proportion_difference_ci(10, 10, 10, 10), "use method = 'newcombe'")
   expect_error(two_proportion_test(0, 10, 0, 10), "undefined")
   expect_error(two_proportion_test(10, 10, 10, 10), "undefined")
 })
@@ -139,14 +181,55 @@ test_that("comparison shares draws and plotting does not change results or rando
   expect_equal(z$table$lower, reference$lower)
   expect_equal(z$table$upper, reference$upper)
   expect_true(z$audit$bootstrap$shared_resamples)
+  expect_identical(z$audit$bootstrap$engine, "boot::boot")
+  expect_identical(z$result$basic$bootstrap_means, z$result$percentile$bootstrap_means)
   file <- tempfile(fileext = ".pdf")
   grDevices::pdf(file)
   before <- serialize(z, NULL)
-  plotted <- plot(z)
+  plotted <- plot(z, xlab = "Score points", ylab = "Method", xlim = c(0, 25))
+  expect_error(plot(z, type = "l"), "controls type and yaxt")
   grDevices::dev.off()
   expect_true(file.info(file)$size > 0)
   unlink(file)
   expect_identical(serialize(plotted, NULL), before)
+})
+
+test_that("seeded workflow method results have a stable shape and do not depend on comparators", {
+  values <- c(1, 2, 3, 4, 6, 10, 13, 15, 18, 27)
+  checked <- bambagana_check(data.frame(x = values), "one_mean", "x")
+  alone <- bambagana_analyse(checked, "percentile", B = 500, seed = 23)
+  with_t <- bambagana_analyse(checked, "percentile", compare = "t", B = 500, seed = 23)
+  both <- bambagana_analyse(checked, "basic", compare = c("percentile", "t"), B = 500, seed = 23)
+  expect_s3_class(alone$result$percentile, "bootmean_ci")
+  expect_identical(alone$result$percentile, with_t$result$percentile)
+  expect_identical(alone$result$percentile, both$result$percentile)
+  expect_false(alone$audit$bootstrap$shared_resamples)
+  expect_false(with_t$audit$bootstrap$shared_resamples)
+  expect_true(both$audit$bootstrap$shared_resamples)
+  expect_identical(with_t$result$t, mean_t_ci(values))
+  expect_identical(with_t$result$t, both$result$t)
+  extreme <- bambagana_check(data.frame(x = values * 1e150), "one_mean", "x")
+  scaled <- bambagana_analyse(extreme, "percentile", compare = "basic", B = 500, seed = 23)
+  expect_true(scaled$result$percentile$diagnostics$rescaled)
+  expect_equal(scaled$result$percentile$bootstrap_means / 1e150,
+               alone$result$percentile$bootstrap_means)
+  expect_equal(scaled$result$percentile$bootstrap_se / 1e150, alone$result$percentile$bootstrap_se)
+})
+
+test_that("interval and test controls cannot be silently ignored", {
+  checked <- bambagana_check(data.frame(x = 1:7), "one_mean", "x")
+  expect_error(bambagana_analyse(checked, "t", alpha = 0.01), "not to an interval")
+  expect_error(bambagana_sensitivity(checked, checked, "t", alpha = 0.01), "not to an interval")
+  d <- data.frame(id = rep(1:4, 2), visit = rep(c("a", "b"), each = 4),
+                  y = c(0L, 0L, 0L, 1L, 1L, 1L, 0L, 0L))
+  ch <- function(...) bambagana_check(d, "paired_proportion", "y", id = "id",
+    time = "visit", occasions = c("a", "b"), event = 1L, non_event = 0L, ...)
+  a <- ch()
+  b <- ch(include = d$id != 4L, inclusion_rule = "Exclude the prespecified fourth pair")
+  expect_error(bambagana_analyse(a, "exact_mcnemar", conf = 0.99), "does not apply")
+  expect_error(bambagana_sensitivity(a, b, "exact_mcnemar", conf = 0.99), "does not apply")
+  expect_equal(bambagana_sensitivity(a, b, "exact_mcnemar", alpha = 0.01)$table$threshold,
+               c(0.01, 0.01))
 })
 
 test_that("optional reporting thresholds do not alter existing result objects", {
@@ -203,10 +286,12 @@ test_that("enumeration reproduces the sparse independent-binomial comparison", {
   totals <- c(legacy = 0, newcombe = 0)
   for (s1 in 0:n) for (s2 in 0:n) {
     mass <- dbinom(s1, n, .01) * dbinom(s2, n, .05)
-    for (method in names(totals)) {
-      bounds <- suppressWarnings(proportion_difference_ci(s1, n, s2, n, method = method))
-      totals[method] <- totals[method] + mass * (bounds$lower <= truth && truth <= bounds$upper)
-    }
+    # Benchmark the historic implementation, including its two degenerate margins.
+    old <- suppressWarnings(stats::prop.test(c(s1, s2), c(n, n))$conf.int)
+    modern <- proportion_difference_ci(s1, n, s2, n, method = "newcombe")
+    totals["legacy"] <- totals["legacy"] + mass * (old[1] <= truth && truth <= old[2])
+    totals["newcombe"] <- totals["newcombe"] + mass *
+      (modern$lower <= truth && truth <= modern$upper)
   }
   expect_equal(unname(totals), c(0.458453994621, 0.999873974778), tolerance = 1e-10)
 })

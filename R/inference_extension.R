@@ -25,6 +25,29 @@
   .bc_vector(x); .bc_vector(y)
   if (length(x) != length(y)) stop("Paired samples must have equal lengths.")
 }
+.bc_require_variation <- function(x, method) {
+  v <- stats::var(x)
+  if (!is.finite(v) || v <= 0)
+    stop(method, " requires positive, representable sample variation.", call. = FALSE)
+}
+.bc_require_two_mean_variation <- function(x, y) {
+  v <- c(stats::var(x), stats::var(y))
+  if (any(!is.finite(v)) || !any(v > 0))
+    stop("Two-sample t inference requires representable sample variation in at least one group.",
+         call. = FALSE)
+}
+.bc_require_pair_variation <- function(x, y) {
+  # Subtract as doubles to avoid overflowing the integer range.
+  .bc_require_variation(as.double(x) - as.double(y), "Paired t inference")
+}
+.bc_test_result <- function(result, method) {
+  p <- result$p.value
+  if (length(p) != 1L || !is.finite(p) || p < 0 || p > 1 ||
+      any(!is.finite(result$statistic)))
+    stop(method, " is undefined for these data; check variation, ties and scale.",
+         call. = FALSE)
+  result
+}
 .bc_ci <- function(estimate, endpoints, conf, method, assumptions,
                    context = NULL, parameter = "estimate", scale = "number") {
   if (anyNA(c(estimate, endpoints)) || length(endpoints) != 2L ||
@@ -253,7 +276,9 @@ proportion_ci <- function(successes, trials, conf = 0.95, method = c("wilson", "
 #' @export
 mean_difference_ci <- function(x, y, conf = 0.95, var_equal = FALSE) {
   x <- .bc_vector(x); y <- .bc_vector(y); .bc_conf(conf); .bc_flag(var_equal)
-  a <- stats::t.test(x, y, var.equal = var_equal, conf.level = conf)
+  .bc_require_two_mean_variation(x, y)
+  a <- .bc_test_result(stats::t.test(x, y, var.equal = var_equal, conf.level = conf),
+                       "Two-sample t inference")
   .bc_ci(mean(x) - mean(y), a$conf.int, conf,
     if (var_equal) "pooled t difference" else "Welch t difference",
     "Independent groups; pooled t assumes normality and equal positive variances; Welch uses approximate degrees of freedom.",
@@ -275,15 +300,22 @@ mean_difference_ci <- function(x, y, conf = 0.95, var_equal = FALSE) {
 #' paired_mean_ci(1:10, c(2, 4, 3, 6, 5, 8, 7, 10, 9, 12))
 #' @export
 paired_mean_ci <- function(x, y, conf = 0.95) {
-  .bc_pair(x, y); .bc_conf(conf); a <- stats::t.test(x, y, paired = TRUE, conf.level = conf)
-  .bc_ci(mean(x - y), a$conf.int, conf, "paired t difference",
+  .bc_pair(x, y); .bc_conf(conf); .bc_require_pair_variation(x, y)
+  a <- .bc_test_result(stats::t.test(as.double(x), as.double(y), paired = TRUE, conf.level = conf),
+                       "Paired t inference")
+  .bc_ci(a$estimate, a$conf.int, conf, "paired t difference",
     "Independent pairs; exact for normally distributed differences with positive variance.",
     context = c("Number of pairs" = length(x)), parameter = "mean paired difference (x minus y)")
 }
 
 #' Proportion difference ci
 #'
-#' @details The default retains the asymptotic R interval with optional continuity correction. The Newcombe alternative combines two uncorrected Wilson score intervals and is not an exact interval. Both assume independent binomial groups. The continuity correction applies only to the legacy method.
+#' @details The default retains the asymptotic R interval with optional
+#' continuity correction. It requires at least one pooled event and one pooled
+#' non-event. The Newcombe alternative combines two uncorrected Wilson score
+#' intervals, including at these boundaries, but is not exact. Both methods
+#' assume independent binomial groups. Only the legacy method uses continuity
+#' correction.
 #' @param successes1 Success count for group one.
 #' @param trials1 Trial count for group one.
 #' @param successes2 Success count for group two.
@@ -312,6 +344,10 @@ proportion_difference_ci <- function(successes1, trials1, successes2, trials2,
     name <- "Newcombe score difference"
     assumptions <- "Independent binomial groups; Newcombe combines two Wilson score intervals. Coverage is approximate."
   } else {
+    if ((successes1 == 0 && successes2 == 0) ||
+        (successes1 == trials1 && successes2 == trials2))
+      stop("The legacy interval is undefined when the pooled sample has no events or no non-events; use method = 'newcombe'.",
+           call. = FALSE)
     a <- stats::prop.test(c(successes1, successes2), c(trials1, trials2), conf.level = conf, correct = correct)
     bounds <- a$conf.int
     name <- "R two-proportion difference"
@@ -337,7 +373,10 @@ proportion_difference_ci <- function(successes1, trials1, successes2, trials2,
 #' variance_ratio_ci(1:10, 3:14)
 #' @export
 variance_ratio_ci <- function(x, y, conf = 0.95) {
-  x <- .bc_vector(x); y <- .bc_vector(y); .bc_conf(conf); a <- stats::var.test(x, y, conf.level = conf)
+  x <- .bc_vector(x); y <- .bc_vector(y); .bc_conf(conf)
+  .bc_require_variation(x, "Variance-ratio inference")
+  .bc_require_variation(y, "Variance-ratio inference")
+  a <- .bc_test_result(stats::var.test(x, y, conf.level = conf), "Variance-ratio inference")
   .bc_ci(a$estimate, a$conf.int, conf, "F variance ratio", "Independent normal groups with positive variances.",
     context = c("Group 1 size" = length(x), "Group 2 size" = length(y)),
     parameter = "variance ratio (group 1 divided by group 2)")
@@ -356,7 +395,9 @@ variance_ratio_ci <- function(x, y, conf = 0.95) {
 #' @export
 mean_test <- function(x, mu = 0, alternative = "two.sided", conf = 0.95) {
   x <- .bc_vector(x); .bc_scalar(mu, "mu"); .bc_conf(conf)
-  stats::t.test(x, mu = mu, alternative = alternative, conf.level = conf)
+  .bc_require_variation(x, "One-sample t inference")
+  .bc_test_result(stats::t.test(x, mu = mu, alternative = alternative, conf.level = conf),
+                  "One-sample t inference")
 }
 
 #' Paired mean test
@@ -373,7 +414,11 @@ mean_test <- function(x, mu = 0, alternative = "two.sided", conf = 0.95) {
 #' @export
 paired_mean_test <- function(x, y, mu = 0, alternative = "two.sided", conf = 0.95) {
   .bc_pair(x, y); .bc_scalar(mu, "mu"); .bc_conf(conf)
-  stats::t.test(x, y, paired = TRUE, mu = mu, alternative = alternative, conf.level = conf)
+  .bc_require_pair_variation(x, y)
+  x <- as.double(x); y <- as.double(y)
+  .bc_test_result(stats::t.test(x, y, paired = TRUE, mu = mu,
+                              alternative = alternative, conf.level = conf),
+                  "Paired t inference")
 }
 
 #' Two mean test
@@ -391,7 +436,10 @@ paired_mean_test <- function(x, y, mu = 0, alternative = "two.sided", conf = 0.9
 #' @export
 two_mean_test <- function(x, y, mu = 0, alternative = "two.sided", conf = 0.95, var_equal = FALSE) {
   .bc_vector(x); .bc_vector(y); .bc_scalar(mu, "mu"); .bc_conf(conf); .bc_flag(var_equal)
-  stats::t.test(x, y, mu = mu, alternative = alternative, conf.level = conf, var.equal = var_equal)
+  .bc_require_two_mean_variation(x, y)
+  .bc_test_result(stats::t.test(x, y, mu = mu, alternative = alternative,
+                              conf.level = conf, var.equal = var_equal),
+                  "Two-sample t inference")
 }
 
 #' Proportion test
@@ -473,7 +521,10 @@ variance_test <- function(x, sigma2 = 1, alternative = c("two.sided", "less", "g
 #' @export
 variance_ratio_test <- function(x, y, ratio = 1, alternative = "two.sided", conf = 0.95) {
   .bc_vector(x); .bc_vector(y); .bc_scalar(ratio, "ratio", positive = TRUE); .bc_conf(conf)
-  stats::var.test(x, y, ratio = ratio, alternative = alternative, conf.level = conf)
+  .bc_require_variation(x, "Variance-ratio inference")
+  .bc_require_variation(y, "Variance-ratio inference")
+  .bc_test_result(stats::var.test(x, y, ratio = ratio, alternative = alternative, conf.level = conf),
+                  "Variance-ratio inference")
 }
 
 #' Correlation test
@@ -490,7 +541,10 @@ variance_ratio_test <- function(x, y, ratio = 1, alternative = "two.sided", conf
 #' @export
 correlation_test <- function(x, y, method = c("pearson", "spearman", "kendall"), alternative = "two.sided", conf = 0.95) {
   .bc_pair(x, y); .bc_conf(conf); method <- match.arg(method)
-  stats::cor.test(x, y, method = method, alternative = alternative, conf.level = conf)
+  if (all(x == x[1L]) || all(y == y[1L]))
+    stop("Correlation inference is undefined for a constant variable.", call. = FALSE)
+  .bc_test_result(stats::cor.test(x, y, method = method, alternative = alternative, conf.level = conf),
+                  "Correlation inference")
 }
 
 #' Chisq independence test
@@ -508,7 +562,7 @@ chisq_independence_test <- function(counts, correct = TRUE) {
       any(!is.finite(counts)) || any(counts < 0) || any(counts != floor(counts)) ||
       any(dim(counts) < 2) || any(rowSums(counts) == 0) || any(colSums(counts) == 0))
     stop("Require a nonnegative integer contingency matrix with positive margins.")
-  stats::chisq.test(counts, correct = correct)
+  .bc_test_result(stats::chisq.test(counts, correct = correct), "Chi-square independence test")
 }
 
 #' Sign test
@@ -541,7 +595,10 @@ sign_test <- function(x, mu = 0, alternative = "two.sided", conf = 0.95) {
 #' wilcoxon_one_test(1:10, mu = 5)
 #' @export
 wilcoxon_one_test <- function(x, mu = 0, alternative = "two.sided", exact = NULL) {
-  .bc_vector(x); .bc_scalar(mu, "mu"); stats::wilcox.test(x, mu = mu, alternative = alternative, exact = exact)
+  .bc_vector(x); .bc_scalar(mu, "mu")
+  if (all(x == mu)) stop("No nonzero differences from mu remain for the signed-rank test.", call. = FALSE)
+  .bc_test_result(stats::wilcox.test(x, mu = mu, alternative = alternative, exact = exact),
+                  "Wilcoxon signed-rank test")
 }
 
 #' Wilcoxon two test
@@ -557,7 +614,11 @@ wilcoxon_one_test <- function(x, mu = 0, alternative = "two.sided", exact = NULL
 #' wilcoxon_two_test(1:10, 13:24)
 #' @export
 wilcoxon_two_test <- function(x, y, mu = 0, alternative = "two.sided", exact = NULL) {
-  .bc_vector(x); .bc_vector(y); .bc_scalar(mu, "mu"); stats::wilcox.test(x, y, mu = mu, alternative = alternative, exact = exact)
+  .bc_vector(x); .bc_vector(y); .bc_scalar(mu, "mu")
+  if (all(as.double(x) - mu == y[1L]) && all(y == y[1L]))
+    stop("No rank variation remains under the null shift for the Wilcoxon rank-sum test.", call. = FALSE)
+  .bc_test_result(stats::wilcox.test(x, y, mu = mu, alternative = alternative, exact = exact),
+                  "Wilcoxon rank-sum test")
 }
 
 #' Wilcoxon paired test
@@ -573,7 +634,14 @@ wilcoxon_two_test <- function(x, y, mu = 0, alternative = "two.sided", exact = N
 #' wilcoxon_paired_test(1:10, 2 * (1:10))
 #' @export
 wilcoxon_paired_test <- function(x, y, mu = 0, alternative = "two.sided", exact = NULL) {
-  .bc_pair(x, y); .bc_scalar(mu, "mu"); stats::wilcox.test(x, y, paired = TRUE, mu = mu, alternative = alternative, exact = exact)
+  .bc_pair(x, y); .bc_scalar(mu, "mu")
+  d <- as.double(x) - as.double(y)
+  if (any(!is.finite(d))) stop("Paired differences overflow; rescale the observations.", call. = FALSE)
+  if (all(d == mu)) stop("No nonzero paired differences from mu remain for the signed-rank test.", call. = FALSE)
+  x <- as.double(x); y <- as.double(y)
+  .bc_test_result(stats::wilcox.test(x, y, paired = TRUE, mu = mu,
+                                   alternative = alternative, exact = exact),
+                  "Paired Wilcoxon signed-rank test")
 }
 
 #' Covariance estimate
@@ -625,7 +693,7 @@ correlation_estimate <- function(x, y, method = c("pearson", "spearman", "kendal
 correlation_ci <- function(x, y, conf = 0.95) {
   .bc_pair(x, y); .bc_conf(conf)
   if (length(x) < 4L) stop("Pearson correlation interval requires at least four pairs.")
-  a <- stats::cor.test(x, y, conf.level = conf, method = "pearson")
+  a <- correlation_test(x, y, conf = conf, method = "pearson")
   .bc_ci(a$estimate, a$conf.int, conf, "Fisher-z Pearson correlation",
     "Approximate Fisher-z interval for independent bivariate normal observations.",
     context = c("Number of pairs" = length(x)), parameter = "Pearson correlation")
@@ -696,6 +764,8 @@ anova_oneway <- function(x, group) {
   if (length(group) != length(x) || anyNA(group)) stop("Provide one nonmissing group per observation.")
   group <- factor(group)
   if (nlevels(group) < 2L || length(x) <= nlevels(group)) stop("Require at least two groups and positive residual degrees of freedom.")
+  if (!any(vapply(split(x, group), function(z) any(z != z[1L]), logical(1L))))
+    stop("ANOVA requires positive within-group variation.", call. = FALSE)
   stats::aov(response ~ group, data = data.frame(response = x, group = group))
 }
 
@@ -711,7 +781,14 @@ anova_oneway <- function(x, group) {
 anova_tukey <- function(model, conf = 0.95) {
   .bc_conf(conf)
   if (!inherits(model, "aov") || inherits(model, "aovlist")) stop("Provide a single-stratum aov model.")
-  stats::TukeyHSD(model, conf.level = conf)
+  residuals <- stats::residuals(model)
+  mse <- sum(residuals^2) / stats::df.residual(model)
+  if (!is.finite(mse) || mse <= 0)
+    stop("Tukey comparisons require positive, representable residual variation.", call. = FALSE)
+  out <- stats::TukeyHSD(model, conf.level = conf)
+  if (any(!is.finite(unlist(out, use.names = FALSE))))
+    stop("Tukey comparisons are undefined for this fitted model.", call. = FALSE)
+  out
 }
 
 #' Mean power

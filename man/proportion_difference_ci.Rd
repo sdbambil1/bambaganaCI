@@ -39,7 +39,12 @@ endpoints without recalculation. median_ci also returns minimum_coverage.
 Proportion difference ci
 }
 \details{
-The default retains the asymptotic R interval with optional continuity correction. The Newcombe alternative combines two uncorrected Wilson score intervals and is not an exact interval. Both assume independent binomial groups. The continuity correction applies only to the legacy method.
+The default retains the asymptotic R interval with optional
+continuity correction. It requires at least one pooled event and one pooled
+non-event. The Newcombe alternative combines two uncorrected Wilson score
+intervals, including at these boundaries, but is not exact. Both methods
+assume independent binomial groups. Only the legacy method uses continuity
+correction.
 }
 \examples{
 proportion_difference_ci(40, 100, 25, 100)

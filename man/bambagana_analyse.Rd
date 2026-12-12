@@ -19,9 +19,10 @@ bambagana_analyse(
 
 \item{method}{One of the eligible method names shown by the check.}
 
-\item{conf}{Confidence level for intervals.}
+\item{conf}{Confidence level for intervals. Omit for the paired binary test.}
 
-\item{alpha}{Optional significance threshold for a test verdict.}
+\item{alpha}{Optional significance threshold for the paired binary test.
+Omit when estimating a confidence interval.}
 
 \item{B}{Number of bootstrap resamples, when relevant.}
 
@@ -30,9 +31,26 @@ bambagana_analyse(
 \item{compare}{Optional alternative method names to run on these same data.}
 }
 \value{
-An analysis with a numerical table, underlying results and an audit
-record. A paired binary test has no risk-difference interval.
+An analysis with a numerical table, a named list of method results
+and an audit record. A paired binary test has no risk-difference interval.
 }
 \description{
 Run a method on checked data
+}
+\details{
+The checked workflow uses ordinary \code{boot::boot()} resampling
+whenever a bootstrap method is requested. Bootstrap methods share draws
+when compared. Adding an interval method does not change an existing
+method's seeded result. Direct calls to \code{\link[=bootstrap_mean_ci]{bootstrap_mean_ci()}} retain
+their original resampling implementation.
+}
+\examples{
+scores <- data.frame(score = c(2, 4, 5, 6, 8, 11, 15))
+checked <- bambagana_check(scores, "one_mean", "score")
+fit <- bambagana_analyse(checked, "t", compare = "percentile",
+                         B = 499, seed = 1998)
+fit$table
+}
+\seealso{
+\code{\link[=bambagana_check]{bambagana_check()}}, \code{\link[=compare_mean_ci]{compare_mean_ci()}}
 }
