@@ -18,7 +18,7 @@ testthat::test_that(
     )
 
     output <- capture.output(
-      bambagana("describe", x)
+      bambagana("describe", x), type = "message"
     )
 
     for (label in c(
@@ -56,7 +56,7 @@ testthat::test_that(
     testthat::expect_equal(p, original)
 
     output <- capture.output(
-      bambagana("proportion", c(65, 100))
+      bambagana("proportion", c(65, 100)), type = "message"
     )
 
     testthat::expect_true(
@@ -95,7 +95,7 @@ testthat::test_that(
         "compare proportions",
         c(65, 100),
         c(45, 100)
-      )
+      ), type = "message"
     )
 
     testthat::expect_true(
@@ -134,7 +134,7 @@ testthat::test_that(
     testthat::expect_equal(result, reference)
 
     output <- capture.output(
-      bambagana("test two means", x, y)
+      bambagana("test two means", x, y), type = "message"
     )
 
     testthat::expect_true(
