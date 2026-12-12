@@ -88,3 +88,59 @@ testthat::test_that("informational output follows R condition conventions", {
   testthat::expect_length(output, 0L)
   testthat::expect_identical(quiet_result, reference)
 })
+
+testthat::test_that("silent discovery is silent and keeps the original catalog", {
+  for (command in c("methods", "help", "all functions")) {
+    result <- NULL
+    testthat::expect_message(
+      output <- capture.output(
+        result <- withVisible(bambagana(command, display = FALSE))
+      ),
+      NA
+    )
+    testthat::expect_length(output, 0L)
+    testthat::expect_false(result$visible)
+    testthat::expect_identical(result$value,
+      suppressMessages(bambagana(command)))
+  }
+})
+
+testthat::test_that("both dispatch paths honor documented result visibility", {
+  x <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)
+  for (command in c("mean", "standard error")) {
+    expected <- if (command == "mean") mean_t_ci(x) else mean_se(x)
+    testthat::expect_message(
+      silent <- withVisible(bambagana(command, x, display = FALSE)),
+      NA
+    )
+    displayed <- suppressMessages(withVisible(bambagana(command, x)))
+    testthat::expect_true(silent$visible)
+    testthat::expect_false(displayed$visible)
+    testthat::expect_identical(silent$value, expected)
+    testthat::expect_identical(displayed$value, expected)
+  }
+})
+
+testthat::test_that("binomial limits agree with independent R references at boundaries", {
+  for (n in c(10L, 40L)) {
+    for (k in c(0L, 1L, n %/% 2L, n - 1L, n)) {
+      for (level in c(0.90, 0.95, 0.99)) {
+        exact <- proportion_ci(k, n, conf = level, method = "exact")
+        score <- proportion_ci(k, n, conf = level, method = "wilson")
+        exact_ref <- stats::binom.test(k, n, conf.level = level)$conf.int
+        score_ref <- suppressWarnings(stats::prop.test(
+          k, n, conf.level = level, correct = FALSE)$conf.int)
+        testthat::expect_equal(c(exact$lower, exact$upper),
+                               as.numeric(exact_ref), tolerance = 1e-12)
+        testthat::expect_equal(c(score$lower, score$upper),
+                               as.numeric(score_ref), tolerance = 1e-12)
+        testthat::expect_true(0 <= score$lower && score$upper <= 1)
+        testthat::expect_true(0 <= exact$lower && exact$upper <= 1)
+      }
+    }
+  }
+  testthat::expect_error(proportion_ci(1, 0))
+  testthat::expect_error(proportion_ci(-1, 10))
+  testthat::expect_error(proportion_ci(11, 10))
+  testthat::expect_error(proportion_ci(1, 10, conf = 1))
+})

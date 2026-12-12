@@ -93,6 +93,8 @@
 
   if (task %in% c("help", "methods")) {
 
+    if (!display) return(invisible(available))
+
     .bc_emit("\nBAMBAGANACI - AVAILABLE ANALYSES\n")
     .bc_emit("--------------------------------\n")
 
@@ -716,19 +718,44 @@
 # Public interface: one exported definition and an explicit internal core.
 #' Simple Statistical Analysis Interface
 #'
-#' Run common statistical analyses using readable task names. Existing
-#' calculations and return objects are preserved.
+#' Runs common statistical procedures using readable analysis names.
+#' All calculations are delegated to existing bambaganaCI functions.
+#' @param task Character string identifying the analysis or its readable alias.
+#' @param ... Analysis-specific arguments forwarded to the selected function.
+#' For example, x and y supply data vectors and conf specifies the
+#' confidence level for interval methods. Use bambagana("all functions")
+#' to inspect the available functions and arguments.
+#' @param display Logical. If TRUE, emit the formatted informational messages.
+#' If FALSE, emit no informational messages.
+#' @return For statistical analyses, the original result is returned invisibly
+#' when display = TRUE and visibly when display = FALSE.
+#' The methods and help commands return an invisible character vector;
+#' the all functions command returns an invisible data frame of signatures.
+#' @details Readable analysis names include "confidence interval", "standard error",
+#' and "linear regression". The confidence interval alias selects a mean interval;
+#' it does not automatically choose a statistical method. Descriptive statistics,
+#' proportion units, and group comparisons are formatted for interactive use.
 #'
-#' Informational output is displayed by default. Use `display = FALSE` for
-#' silent programmatic access or `suppressMessages()` to suppress the
-#' messages using R's standard condition mechanism.
+#' Use bambagana("methods") or bambagana("help") for common analyses.
+#' For proportions, c(65, 100) represents 65 successes in 100 trials.
+#' For paired observations, supply vectors in corresponding order.
 #'
-#' @param task Character name of the analysis or its readable alias.
-#' @param ... Arguments passed unchanged to the selected statistical function.
-#' @param display Logical; whether to display a formatted informational summary.
-#' @return The underlying analysis result. `"methods"` and `"help"` return
-#'   an invisible character vector; `"all functions"` returns an invisible
-#'   data frame of available function signatures.
+#' Use display = FALSE to suppress interface messages while retrieving results.
+#' Alternatively, suppressMessages() suppresses informational messages but
+#' retains warnings and errors. Explicit printing or automatic printing of a
+#' visible result at the R console is separate from interface messages.
+#' @examples
+#' x <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)
+#' y <- c(71, 79, 75, 82, 77, 85, 80, 74, 78, 81)
+#' bambagana("describe", x)
+#' bambagana("mean", x)
+#' bambagana("compare means", x, y)
+#' bambagana("proportion", c(65, 100))
+#' bambagana("compare proportions", c(65, 100), c(45, 100))
+#' bambagana("test mean", x, mu = 70)
+#' result <- bambagana("mean", x, display = FALSE)
+#' result$estimate
+#' methods <- bambagana("methods", display = FALSE)
 #' @export
 bambagana <- function(task, ..., display = TRUE) {
   original_bambagana <- .bc_core_bambagana
@@ -1003,6 +1030,7 @@ bambagana <- function(task, ..., display = TRUE) {
         .bc_emit_print(result)
       }
 
+      if (!display) return(result)
       return(invisible(result))
     }
 

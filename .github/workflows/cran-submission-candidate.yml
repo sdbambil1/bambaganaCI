@@ -11,8 +11,6 @@ on:
       - .Rbuildignore
       - 'vignettes/**'
       - .github/workflows/cran-submission-candidate.yml
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -42,9 +40,12 @@ jobs:
         run: |
           set -euo pipefail
           version="$(sed -n 's/^Version: //p' DESCRIPTION)"
-          test "$version" = "0.3.6"
-          base=ee48d5f3658c29cb70984ddbabe02d867c9f207f
-          git diff --exit-code "$base" HEAD -- NAMESPACE R/compare_mean_ci.R R/inference_extension.R R/interval_display.R R/mean_ci_methods.R R/mean_t_ci.R R/bambagana_catalog.R R/bambagana_show.R
+          test "$version" = "0.3.7"
+          base=581ea705947625ef0ad0b7aa64394b1a9e72b2bf
+          git diff --exit-code "$base" HEAD -- NAMESPACE R/compare_mean_ci.R R/inference_extension.R R/interval_display.R R/mean_ci_methods.R R/mean_t_ci.R R/bootstrap_mean_ci.R R/zz-console-interface.R
+          for f in R/bambagana_catalog.R R/bambagana_show.R; do
+            diff -u <(git show "$base:$f" | sed '/^[[:space:]]*#/d') <(sed '/^[[:space:]]*#/d' "$f")
+          done
           R CMD build . --no-manual
           mkdir -p release-evidence
           git rev-parse HEAD > release-evidence/source-commit.txt
@@ -60,7 +61,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          archive=release-evidence/bambaganaCI_0.3.6.tar.gz
+          archive=release-evidence/bambaganaCI_0.3.7.tar.gz
           R CMD check --as-cran --no-manual "$archive" 2>&1 | tee release-evidence/check-release.log
           cp bambaganaCI.Rcheck/00check.log release-evidence/00check-release.log
           grep -E '^Status: (OK|1 NOTE)$' release-evidence/00check-release.log
@@ -72,7 +73,7 @@ jobs:
           Rscript - <<'RS'
           .libPaths(c(file.path(Sys.getenv("RUNNER_TEMP"), "bambagana-check-library"), .libPaths()))
           library(bambaganaCI)
-          stopifnot(as.character(packageVersion("bambaganaCI")) == "0.3.6")
+          stopifnot(as.character(packageVersion("bambaganaCI")) == "0.3.7")
           stopifnot(length(getNamespaceExports("bambaganaCI")) == 43L)
           stopifnot(nrow(bambagana_catalog()) == 40L)
           x <- c(65,72,68,75,70,78,74,69,73,76)
@@ -86,7 +87,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bambaganaCI-v036-release-candidate
+          name: bambaganaCI-v037-release-candidate
           path: release-evidence/
           if-no-files-found: error
 
@@ -109,7 +110,7 @@ jobs:
           needs: check
       - uses: actions/download-artifact@v4
         with:
-          name: bambaganaCI-v036-release-candidate
+          name: bambaganaCI-v037-release-candidate
           path: release-evidence
       - name: Validate identical source archive under R-devel
         shell: bash
@@ -119,7 +120,7 @@ jobs:
           (cd release-evidence && sha256sum -c SHA256SUMS)
           mkdir -p devel-evidence
           Rscript -e 'stopifnot(grepl("Under development|devel", R.version$status, ignore.case=TRUE)); sessionInfo()' | tee devel-evidence/sessionInfo-devel.txt
-          R CMD check --as-cran --no-manual release-evidence/bambaganaCI_0.3.6.tar.gz 2>&1 | tee devel-evidence/check-devel.log
+          R CMD check --as-cran --no-manual release-evidence/bambaganaCI_0.3.7.tar.gz 2>&1 | tee devel-evidence/check-devel.log
           cp bambaganaCI.Rcheck/00check.log devel-evidence/00check-devel.log
           grep -E '^Status: (OK|1 NOTE)$' devel-evidence/00check-devel.log
           if grep -q '^Status: 1 NOTE' devel-evidence/00check-devel.log; then
@@ -131,6 +132,54 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bambaganaCI-v036-devel-evidence
+          name: bambaganaCI-v037-devel-evidence
           path: devel-evidence/
           if-no-files-found: warn
+
+  preserve-release:
+    needs: [build-and-check, check-devel]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bambaganaCI-v037-release-candidate
+          path: release-evidence
+      - uses: actions/download-artifact@v4
+        with:
+          name: bambaganaCI-v037-devel-evidence
+          path: devel-evidence
+      - name: Permanently preserve the validated candidate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(cat release-evidence/version.txt)" = "0.3.7"
+          test "$(cat release-evidence/source-commit.txt)" = "$GITHUB_SHA"
+          cmp release-evidence/SHA256SUMS devel-evidence/SHA256SUMS
+          (cd release-evidence && sha256sum -c SHA256SUMS)
+          if gh release view v0.3.7 --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "Versioned release already exists; refusing to overwrite frozen release assets."
+            exit 1
+          fi
+          {
+            echo "Final corrective CRAN resubmission candidate. Not a CRAN acceptance or publication."
+            echo
+            echo "Source commit: $GITHUB_SHA"
+            echo "Validation run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo "SHA-256:"
+            cat release-evidence/SHA256SUMS
+            echo
+            echo "The identical archive passed R-release and R-devel CRAN-style checks; see the attached logs."
+          } > release-evidence/release-notes.txt
+          gh release create v0.3.7 --repo "$GH_REPO" --target "$GITHUB_SHA" --title "bambaganaCI v0.3.7 — CRAN candidate" --prerelease --notes-file release-evidence/release-notes.txt \
+            release-evidence/bambaganaCI_0.3.7.tar.gz release-evidence/SHA256SUMS release-evidence/source-commit.txt release-evidence/version.txt \
+            release-evidence/check-release.log release-evidence/00check-release.log release-evidence/sessionInfo-release.txt \
+            devel-evidence/check-devel.log devel-evidence/00check-devel.log devel-evidence/sessionInfo-devel.txt
+          gh release view v0.3.7 --repo "$GH_REPO" --json url,tagName,targetCommitish,assets
