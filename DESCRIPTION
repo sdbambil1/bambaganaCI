@@ -1,6 +1,6 @@
 Package: bambaganaCI
 Title: Confidence Intervals and Classical Statistical Inference
-Version: 0.3.5
+Version: 0.3.6
 Authors@R: c(
     person("Silas", "Bambil", , "sdbambil98@gmail.com", role = c("aut", "cre", "cph")),
     person("Yasmeen", "Babagana", email = "ybabagana1@student.gsu.edu", role = c("aut", "cph"))

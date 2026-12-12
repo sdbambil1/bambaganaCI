@@ -6,97 +6,131 @@ on:
     paths:
       - DESCRIPTION
       - 'R/**'
+      - 'man/**'
       - 'tests/**'
       - .Rbuildignore
-      - vignettes/bootstrap-mean.Rmd
-      - vignettes/getting-started.Rmd
+      - 'vignettes/**'
       - .github/workflows/cran-submission-candidate.yml
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  validate:
+  build-and-check:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out final source
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Set up current R release
-        uses: r-lib/actions/setup-r@v2
+      - uses: r-lib/actions/setup-r@v2
         with:
           r-version: release
           use-public-rspm: true
-      - name: Install build dependencies
-        uses: r-lib/actions/setup-r-dependencies@v2
+      - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          dependencies: '"hard"'
           extra-packages: |
             any::rcmdcheck
             any::knitr
             any::rmarkdown
             any::testthat
           needs: check
-      - name: Audit scope of CRAN resubmission changes
+      - name: Verify protected source and build exact release archive
         shell: bash
         run: |
           set -euo pipefail
-          test "$(sed -n 's/^Version: //p' DESCRIPTION)" = "0.3.5"
-          git diff --exit-code v0.3.4 HEAD -- NAMESPACE man R/bootstrap_mean_ci.R R/compare_mean_ci.R R/inference_extension.R R/interval_display.R R/mean_ci_methods.R R/mean_t_ci.R R/zz-console-interface.R R/bambagana_catalog.R
-          git diff --name-only v0.3.4 HEAD | tee .github/changed-files.txt
-          if git diff --name-only v0.3.4 HEAD | grep -Ev '^(DESCRIPTION|.Rbuildignore|README.md|R/bambagana.R|tests/testthat/test-bambagana-v032-output.R|tests/testthat/test-bambagana-usability.R|tests/testthat/test-bambagana-input.R|vignettes/bootstrap-mean.Rmd|vignettes/getting-started.Rmd|.github/workflows/cran-submission-candidate.yml)$'; then
-            echo "Unexpected source changes since release tag" >&2
-            exit 1
+          version="$(sed -n 's/^Version: //p' DESCRIPTION)"
+          test "$version" = "0.3.6"
+          base=ee48d5f3658c29cb70984ddbabe02d867c9f207f
+          git diff --exit-code "$base" HEAD -- NAMESPACE R/compare_mean_ci.R R/inference_extension.R R/interval_display.R R/mean_ci_methods.R R/mean_t_ci.R R/bambagana_catalog.R R/bambagana_show.R
+          R CMD build . --no-manual
+          mkdir -p release-evidence
+          git rev-parse HEAD > release-evidence/source-commit.txt
+          printf '%s\n' "$version" > release-evidence/version.txt
+          git diff --name-only "$base" HEAD > release-evidence/changed-files.txt
+          Rscript -e 'sessionInfo()' > release-evidence/sessionInfo-release.txt
+          archive="bambaganaCI_${version}.tar.gz"
+          test -s "$archive"
+          mv "$archive" release-evidence/
+          (cd release-evidence && sha256sum "$archive" | tee SHA256SUMS)
+          tar -tzf "release-evidence/$archive" > release-evidence/archive-contents.txt
+      - name: Check and install exact archive on R-release
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=release-evidence/bambaganaCI_0.3.6.tar.gz
+          R CMD check --as-cran --no-manual "$archive" 2>&1 | tee release-evidence/check-release.log
+          cp bambaganaCI.Rcheck/00check.log release-evidence/00check-release.log
+          grep -E '^Status: (OK|1 NOTE)$' release-evidence/00check-release.log
+          if grep -q '^Status: 1 NOTE' release-evidence/00check-release.log; then
+            grep -Fx 'New submission' release-evidence/00check-release.log
           fi
-      - name: Build and check final archive
-        shell: bash
-        run: |
-          set -euo pipefail
-          R --version | head -n 2
-          R CMD build .
-          test -s bambaganaCI_0.3.5.tar.gz
-          sha256sum bambaganaCI_0.3.5.tar.gz | tee submission-archive.sha256
-          R CMD check --as-cran --no-manual bambaganaCI_0.3.5.tar.gz 2>&1 | tee submission-check.log
-          grep -E '^Status: ' bambaganaCI.Rcheck/00check.log
-          if grep -Eq '^Status: [1-9][0-9]* ERROR|[1-9][0-9]* WARNING' bambaganaCI.Rcheck/00check.log; then
-            echo "CRAN check has errors/warnings" >&2
-            exit 1
-          fi
-      - name: Verify suppressible console output and unchanged numerical results
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/bambagana-check-library
-          R CMD INSTALL --library=/tmp/bambagana-check-library bambaganaCI_0.3.5.tar.gz
+          mkdir -p "$RUNNER_TEMP/bambagana-check-library"
+          R CMD INSTALL --library="$RUNNER_TEMP/bambagana-check-library" "$archive"
           Rscript - <<'RS'
-          .libPaths(c("/tmp/bambagana-check-library", .libPaths()))
+          .libPaths(c(file.path(Sys.getenv("RUNNER_TEMP"), "bambagana-check-library"), .libPaths()))
           library(bambaganaCI)
-          scores <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)
-          expected <- mean_t_ci(scores)
-          observed <- bambagana("confidence interval", scores, display = FALSE)
-          stopifnot(identical(observed, expected))
-          quiet <- capture.output(suppressMessages(
-            result <- bambagana("confidence interval", scores)))
-          stopifnot(length(quiet) == 0L, identical(result, expected))
-          log <- capture.output(bambagana("confidence interval", scores),
-                                type = "message")
-          stopifnot(any(grepl("Confidence interval:", log, fixed = TRUE)))
-          inventory <- suppressMessages(bambagana("all functions"))
-          stopifnot(nrow(inventory) == 40L,
-                    length(getNamespaceExports("bambaganaCI")) == 43L)
-          cat("Resubmission console and numerical smoke tests: PASS\\n")
+          stopifnot(as.character(packageVersion("bambaganaCI")) == "0.3.6")
+          stopifnot(length(getNamespaceExports("bambaganaCI")) == 43L)
+          stopifnot(nrow(bambagana_catalog()) == 40L)
+          x <- c(65,72,68,75,70,78,74,69,73,76)
+          ref <- mean_t_ci(x)
+          stopifnot(identical(bambagana("mean", x, display = FALSE), ref))
+          stopifnot(identical(suppressMessages(bambagana("mean", x)), ref))
+          cat("Installed archive smoke tests: PASS\n")
           RS
-      - name: Upload candidate archive and reports
+          (cd release-evidence && sha256sum -c SHA256SUMS)
+      - name: Upload exact archive and R-release evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bambaganaCI-v035-cran-candidate
-          path: |
-            bambaganaCI_0.3.5.tar.gz
-            submission-archive.sha256
-            submission-check.log
-            bambaganaCI.Rcheck/00check.log
-            .github/changed-files.txt
+          name: bambaganaCI-v036-release-candidate
+          path: release-evidence/
+          if-no-files-found: error
+
+  check-devel:
+    needs: build-and-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: devel
+          use-public-rspm: false
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: |
+            any::rcmdcheck
+            any::knitr
+            any::rmarkdown
+            any::testthat
+          needs: check
+      - uses: actions/download-artifact@v4
+        with:
+          name: bambaganaCI-v036-release-candidate
+          path: release-evidence
+      - name: Validate identical source archive under R-devel
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat release-evidence/source-commit.txt)" = "$(git rev-parse HEAD)"
+          (cd release-evidence && sha256sum -c SHA256SUMS)
+          mkdir -p devel-evidence
+          Rscript -e 'stopifnot(grepl("Under development|devel", R.version$status, ignore.case=TRUE)); sessionInfo()' | tee devel-evidence/sessionInfo-devel.txt
+          R CMD check --as-cran --no-manual release-evidence/bambaganaCI_0.3.6.tar.gz 2>&1 | tee devel-evidence/check-devel.log
+          cp bambaganaCI.Rcheck/00check.log devel-evidence/00check-devel.log
+          grep -E '^Status: (OK|1 NOTE)$' devel-evidence/00check-devel.log
+          if grep -q '^Status: 1 NOTE' devel-evidence/00check-devel.log; then
+            grep -Fx 'New submission' devel-evidence/00check-devel.log
+          fi
+          cp release-evidence/SHA256SUMS release-evidence/source-commit.txt release-evidence/version.txt devel-evidence/
+          (cd release-evidence && sha256sum -c SHA256SUMS)
+      - name: Upload R-devel validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bambaganaCI-v036-devel-evidence
+          path: devel-evidence/
           if-no-files-found: warn

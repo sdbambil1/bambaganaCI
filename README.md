@@ -2,7 +2,7 @@
 
 **Confidence intervals and classical statistical inference in R**
 
-**Development version 0.3.5** · 40 statistical functions · 43 public exports
+**Development version 0.3.6** · 40 statistical functions · 43 public exports
 
 **Authors:** Silas Bambil and Yasmeen Babagana. Both authors contributed equally to the original project.
 
@@ -33,7 +33,7 @@ remotes::install_github("sdbambil1/bambaganaCI", ref = "v0.3.4")
 library(bambaganaCI)
 ```
 
-The public GitHub release is v0.3.4. Version 0.3.5 addresses CRAN's first-review comments and is a separate resubmission candidate. **Neither version is described here as accepted or published on CRAN.**
+The public GitHub release is v0.3.4. Version 0.3.5 addresses CRAN's first-review comments and is preserved as a separate resubmission candidate. Version 0.3.6 consolidates subsequent maintenance improvements; its validation is tracked in GitHub Actions. **No CRAN acceptance or publication is claimed.**
 
 ## Examples
 

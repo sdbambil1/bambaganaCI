@@ -1,5 +1,12 @@
 # bambaganaCI — Release Notes
 
+## 0.3.6
+
+- Consolidated the public dispatcher without changing its statistical methods or exported API.
+- Aligned author roles, installed help, and release documentation.
+- Added suppressible-output regression coverage and documentation regeneration checks.
+- Extended CI to macOS and PDF manual generation; added exact-archive release and R-devel validation with SHA-256 provenance.
+
 ## 0.3.5 (CRAN resubmission candidate)
 
 - Added methodological DOI references to the package `DESCRIPTION` in response to CRAN review.
