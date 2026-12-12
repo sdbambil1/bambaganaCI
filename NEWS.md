@@ -1,5 +1,12 @@
 # bambaganaCI — Release Notes
 
+## 0.3.5 (CRAN resubmission candidate)
+
+- Added methodological DOI references to the package `DESCRIPTION` in response to CRAN review.
+- Made informational output from `bambagana()` suppressible with `suppressMessages()` while retaining `display = FALSE` and the original statistical results.
+- Updated output regression tests and verified the revised archive on Linux; GitHub Actions checks also passed on Ubuntu and Windows.
+- No changes to statistical calculations or exported function names.
+
 ## 0.3.4
 
 - Prepared documentation and packaging for CRAN review.
