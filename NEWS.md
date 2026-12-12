@@ -1,5 +1,12 @@
 # bambaganaCI — Release Notes
 
+## 0.3.7
+
+- Corrected binomial interval references to distinguish Wilson, exact Clopper-Pearson, and comparative literature.
+- Made help and methods honor `display = FALSE`, and aligned result visibility with the documented statistical interface.
+- Converted three remaining hand-maintained help topics to roxygen-generated documentation.
+- Added targeted regression tests for discovery, visibility, binomial endpoints and invalid inputs. Existing numerical methods and simulation evidence are unchanged.
+
 ## 0.3.6
 
 - Consolidated the public dispatcher without changing its statistical methods or exported API.

@@ -1,14 +1,18 @@
 
 #' Explore Available Statistical Methods
 #'
-#' Search the statistical methods provided by bambaganaCI.
-#' This is a discovery tool, not an automatic method selector.
-#'
-#' @param search NULL or a nonempty character string.
-#'
-#' @return A data frame containing function names,
-#' categories, and descriptions.
-#'
+#' Search statistical methods provided by bambaganaCI.
+#' @param search NULL or a nonempty character string used to search
+#' function names, categories, and descriptions.
+#' @return A data frame containing function names, categories, and descriptions.
+#' @details The catalog helps users discover available functions.
+#' It does not establish whether a particular statistical method is
+#' appropriate for a study.
+#' @examples
+#' bambagana_catalog()
+#' bambagana_catalog("confidence")
+#' bambagana_catalog("regression")
+#' bambagana_catalog("proportion")
 #' @export
 bambagana_catalog <- function(search = NULL) {
 

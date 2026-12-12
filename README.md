@@ -2,7 +2,7 @@
 
 **Confidence intervals and classical statistical inference in R**
 
-**Development version 0.3.6** · 40 statistical functions · 43 public exports
+**Version 0.3.7 (CRAN resubmission candidate)** · 40 statistical functions · 43 public exports
 
 **Authors:** Silas Bambil and Yasmeen Babagana. Both authors contributed equally to the original project.
 
@@ -25,15 +25,15 @@ select procedures appropriate to their study design and assumptions.
 
 ## Installation
 
-Install the released version from GitHub:
+Install the maintained version from GitHub:
 
 ```r
 install.packages("remotes") # if needed
-remotes::install_github("sdbambil1/bambaganaCI", ref = "v0.3.4")
+remotes::install_github("sdbambil1/bambaganaCI", ref = "main")
 library(bambaganaCI)
 ```
 
-The public GitHub release is v0.3.4. Version 0.3.5 addresses CRAN's first-review comments and is preserved as a separate resubmission candidate. Version 0.3.6 consolidates subsequent maintenance improvements; its validation is tracked in GitHub Actions. **No CRAN acceptance or publication is claimed.**
+Version 0.3.7 is the final corrective candidate for CRAN resubmission. Prior versions and validation records are retained in Git history. For the exact source archive, use the versioned [GitHub release](https://github.com/sdbambil1/bambaganaCI/releases). **No CRAN acceptance or publication is claimed.**
 
 ## Examples
 
@@ -58,9 +58,9 @@ Bootstrap inference for the population mean ordinarily assumes independent, iden
 
 ## Validation
 
-Version 0.3.5 was built and checked on Ubuntu Linux with R 4.6.2 using `R CMD check --as-cran --no-manual`: 0 errors, 0 warnings, and 1 NOTE (`New submission`). Separate GitHub Actions checks also passed on Ubuntu and Windows. The earlier v0.3.4 release was evaluated on macOS, Windows R-devel, and Linux. The final v0.3.5 archive has not been independently verified on macOS or Windows R-release under CRAN's infrastructure. Technical checks do not guarantee nominal coverage under all data-generating processes.
+Version 0.3.6 passed Linux, Windows and macOS checks under R 4.6.2, documentation regeneration, PDF manual compilation, and exact-archive CRAN-style checks on R-release and R-devel (0 errors, 0 warnings, 1 NOTE: New submission). Version 0.3.7 adds the final reference, interface and documentation corrections. Its exact archive, SHA-256 checksum and validation evidence are recorded through the release workflow. Technical checks do not establish nominal coverage under all data-generating processes.
 
-[Version 0.3.5 validation run](https://github.com/sdbambil1/bambaganaCI/actions/runs/48983971616)
+[Version 0.3.6 exact-archive validation](https://github.com/sdbambil1/bambaganaCI/actions/runs/48988259625) · [Current release validation](https://github.com/sdbambil1/bambaganaCI/actions/workflows/cran-submission-candidate.yml)
 
 ## Console output and reusable results
 

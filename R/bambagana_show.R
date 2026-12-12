@@ -1,14 +1,27 @@
 
 #' Display a bambaganaCI Statistical Result
 #'
-#' Provides a consistent console display without modifying
-#' the underlying statistical result.
-#'
+#' Provides a consistent console display of statistical results
+#' without modifying the underlying object.
 #' @param result A statistical result object.
-#' @param details Show the original technical output.
-#' @param digits Number of significant digits.
-#' @param title Optional display heading.
-#' @return Invisibly returns the original result.
+#' @param details Logical. Show the original technical output.
+#' @param digits Number of significant digits, from 1 to 15.
+#' @param title Optional character heading.
+#' @return The original result, returned invisibly.
+#' @details Supports confidence intervals, hypothesis tests, linear models,
+#' analysis of variance, numeric estimates, and the method catalog.
+#'
+#' Standard R print methods are not overwritten. Statistical calculations
+#' and original result structures are unchanged.
+#'
+#' The display conclusion for hypothesis tests uses a fixed 5 percent
+#' significance level. This is a presentation convention, not an
+#' additional statistical calculation.
+#' @examples
+#' x <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)
+#' result <- mean_t_ci(x)
+#' bambagana_show(result)
+#' bambagana_show(result, details = TRUE)
 #' @export
 bambagana_show <- function(result, details = FALSE,
                            digits = 4L, title = NULL) {

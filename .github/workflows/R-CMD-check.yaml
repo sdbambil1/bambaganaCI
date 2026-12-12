@@ -79,7 +79,8 @@ jobs:
               printf '%s\n' "$f"
             fi
           done > "$audit/hand-maintained-help.txt"
-          cat "$audit/namespace.diff" "$audit/help.diff"
+          test ! -s "$audit/hand-maintained-help.txt" || status=1
+          cat "$audit/namespace.diff" "$audit/help.diff" "$audit/hand-maintained-help.txt"
           if [ "$status" -ne 0 ]; then
             echo "::error::Documentation regeneration drift detected. Review the audit artifact; no generated files were committed."
             exit 1
