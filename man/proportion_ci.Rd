@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{proportion_ci}
 \alias{proportion_ci}
-\title{Proportion ci}
+\title{Confidence interval for a binomial proportion}
 \usage{
 proportion_ci(successes, trials, conf = 0.95, method = c("wilson", "exact"))
 }
@@ -21,7 +21,7 @@ Columns include \code{estimate}, \code{lower}, \code{upper}, \code{conf}, \code{
 \code{assumptions}. \code{as.data.frame()} gives the stored numerical table.
 }
 \description{
-Proportion ci
+Confidence interval for a binomial proportion
 }
 \details{
 Wilson score interval without continuity correction, or exact Clopper-Pearson binomial interval. Neither is a Wald interval.

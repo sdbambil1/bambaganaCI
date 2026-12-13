@@ -141,7 +141,7 @@
   }
 }
 
-#' Describe numeric
+#' Summarise a numeric sample
 #'
 #' @details Finite real observations; sample variance uses denominator n - 1. Missing values are rejected.
 #' @param x Real numeric vector of finite observations.
@@ -159,7 +159,7 @@ describe_numeric <- function(x) {
     q1 = unname(stats::quantile(x, .25)), q3 = unname(stats::quantile(x, .75)))
 }
 
-#' Mean se
+#' Standard error of a sample mean
 #'
 #' @details Estimated standard error of an independent sample mean. Finite population variance is assumed. This is not a robust estimator.
 #' @param x Real numeric vector of finite observations.
@@ -174,7 +174,7 @@ mean_se <- function(x) {
   se
 }
 
-#' Mc se
+#' Monte Carlo standard error
 #'
 #' @details Binomial Monte Carlo plug-in standard error. A value of zero at a boundary does not mean the true coverage is known exactly.
 #' @param successes Integer number of successes.
@@ -189,7 +189,7 @@ mc_se <- function(successes, trials) {
   sqrt((successes / trials) * (1 - successes / trials) / trials)
 }
 
-#' Ci width
+#' Width of a confidence interval
 #'
 #' @details Width of a finite ordered interval, in the original measurement units.
 #' @param lower Finite lower interval endpoint.
@@ -205,7 +205,7 @@ ci_width <- function(lower, upper) {
   upper - lower
 }
 
-#' Ci contains
+#' Check whether a confidence interval contains a value
 #'
 #' @details Inclusive containment of a scalar value in a finite interval.
 #' @param lower Finite lower interval endpoint.
@@ -222,7 +222,7 @@ ci_contains <- function(lower, upper, value) {
   lower <= value && value <= upper
 }
 
-#' Mean z ci
+#' Confidence interval for a mean with known standard deviation
 #'
 #' @details sigma must be the known population SD, not an estimated sample SD.
 #' @param x Real numeric vector of finite observations.
@@ -245,7 +245,7 @@ mean_z_ci <- function(x, sigma, conf = 0.95) {
     context = c("Sample size" = length(x)), parameter = "mean")
 }
 
-#' Median ci
+#' Confidence interval for a population median
 #'
 #' @details Uses binomial order-statistic bounds, not bootstrap resampling. For discrete distributions, continuity-based coverage statements need qualification. Small samples may require unbounded intervals.
 #' @param x Real numeric vector of finite observations.
@@ -273,7 +273,7 @@ median_ci <- function(x, conf = 0.95) {
   result$minimum_coverage <- coverage; result
 }
 
-#' Variance ci
+#' Confidence interval for a population variance
 #'
 #' @details Chi-square variance interval relies on normality, and can be sensitive to departures from normality.
 #' @param x Real numeric vector of finite observations.
@@ -295,7 +295,7 @@ variance_ci <- function(x, conf = 0.95) {
     context = c("Sample size" = length(x)), parameter = "variance")
 }
 
-#' Sd ci
+#' Confidence interval for a population standard deviation
 #'
 #' @details Square-root transformation of variance_ci; inherits its normality assumption.
 #' @param x Real numeric vector of finite observations.
@@ -312,7 +312,7 @@ sd_ci <- function(x, conf = 0.95) {
   v$method <- "chi-square SD"; attr(v, "parameter") <- "standard deviation"; v
 }
 
-#' Proportion ci
+#' Confidence interval for a binomial proportion
 #'
 #' @details Wilson score interval without continuity correction, or exact Clopper-Pearson binomial interval. Neither is a Wald interval.
 #' @param successes Integer number of successes.
@@ -339,7 +339,7 @@ proportion_ci <- function(successes, trials, conf = 0.95, method = c("wilson", "
     context = c("Successes" = successes, "Trials" = trials), parameter = "proportion", scale = "percent")
 }
 
-#' Mean difference ci
+#' Confidence interval for a difference between independent means
 #'
 #' @details Estimates mean(x) minus mean(y) from independent groups, with
 #' independent observations within each group. The default Welch interval uses
@@ -369,7 +369,7 @@ mean_difference_ci <- function(x, y, conf = 0.95, var_equal = FALSE) {
     parameter = "mean difference (group 1 minus group 2)")
 }
 
-#' Paired mean ci
+#' Confidence interval for a mean paired difference
 #'
 #' @details Pairs are matched by vector position. Differences are x minus y.
 #' @param x Real numeric vector of finite observations.
@@ -391,7 +391,7 @@ paired_mean_ci <- function(x, y, conf = 0.95) {
     context = c("Number of pairs" = length(x)), parameter = "mean paired difference (x minus y)")
 }
 
-#' Proportion difference ci
+#' Confidence interval for a difference between independent proportions
 #'
 #' @details The default retains the asymptotic R interval with optional
 #' continuity correction. It requires at least one pooled event and one pooled
@@ -442,7 +442,7 @@ proportion_difference_ci <- function(successes1, trials1, successes2, trials2,
     parameter = "proportion difference (group 1 minus group 2)", scale = "percentage points")
 }
 
-#' Variance ratio ci
+#' Confidence interval for a ratio of variances
 #'
 #' @details Variance(x) divided by variance(y); exact F inference under independent normal sampling.
 #' @param x Real numeric vector of finite observations.
@@ -465,11 +465,11 @@ variance_ratio_ci <- function(x, y, conf = 0.95) {
     parameter = "variance ratio (group 1 divided by group 2)")
 }
 
-#' Mean test
+#' One-sample t test for a mean
 #'
 #' @details One-sample t test. Exact for independent normal observations with positive variance; otherwise approximate.
 #' @param x Real numeric vector of finite observations.
-#' @param mu Hypothesized mean, location, or difference, as specified in Details.
+#' @param mu Hypothesised mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param conf Confidence level strictly between zero and one.
 #' @return An `htest` with t statistic, degrees of freedom, p-value, sample mean and interval for the population mean.
@@ -484,12 +484,12 @@ mean_test <- function(x, mu = 0, alternative = "two.sided", conf = 0.95) {
                   "One-sample t inference")
 }
 
-#' Paired mean test
+#' Paired t test for a mean difference
 #'
 #' @details Paired t test of mean(x - y). Exact for independent normally distributed pair differences.
 #' @param x Real numeric vector of finite observations.
 #' @param y Second real numeric vector; paired functions match observations by position.
-#' @param mu Hypothesized mean, location, or difference, as specified in Details.
+#' @param mu Hypothesised mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param conf Confidence level strictly between zero and one.
 #' @return An `htest` with t statistic, p-value, estimated mean paired difference and its interval.
@@ -506,7 +506,7 @@ paired_mean_test <- function(x, y, mu = 0, alternative = "two.sided", conf = 0.9
                   "Paired t inference")
 }
 
-#' Two mean test
+#' Two-sample t test for a mean difference
 #'
 #' @details Tests whether mean(x) minus mean(y) equals `mu`. Observations
 #' must be independent within and between groups. Welch's default reference
@@ -515,7 +515,7 @@ paired_mean_test <- function(x, y, mu = 0, alternative = "two.sided", conf = 0.9
 #' The pooled test is exact for normal groups with equal positive variances.
 #' @param x Real numeric vector of finite observations.
 #' @param y Second real numeric vector; paired functions match observations by position.
-#' @param mu Hypothesized mean, location, or difference, as specified in Details.
+#' @param mu Hypothesised mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param conf Confidence level strictly between zero and one.
 #' @param var_equal Logical; assume equal variances for pooled t inference.
@@ -532,7 +532,7 @@ two_mean_test <- function(x, y, mu = 0, alternative = "two.sided", conf = 0.95, 
                   "Two-sample t inference")
 }
 
-#' Proportion test
+#' Exact binomial test for a proportion
 #'
 #' @details Exact binomial test for independent Bernoulli trials with a common success probability.
 #' @param successes Integer number of successes.
@@ -550,7 +550,7 @@ proportion_test <- function(successes, trials, p = 0.5, alternative = "two.sided
   stats::binom.test(successes, trials, p = p, alternative = alternative, conf.level = conf)
 }
 
-#' Two proportion test
+#' Test for a difference between independent proportions
 #'
 #' @details Asymptotic two-proportion test for independent binomial groups. R warnings for small expected counts are retained.
 #' @param successes1 Success count for group one.
@@ -575,11 +575,11 @@ two_proportion_test <- function(successes1, trials1, successes2, trials2, altern
   stats::prop.test(c(successes1, successes2), c(trials1, trials2), alternative = alternative, conf.level = conf, correct = correct)
 }
 
-#' Variance test
+#' Chi-square test for a population variance
 #'
 #' @details Exact chi-square test of a positive population variance under independent normal observations.
 #' @param x Real numeric vector of finite observations.
-#' @param sigma2 Positive hypothesized population variance.
+#' @param sigma2 Positive population variance under the null hypothesis.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @return An `htest` with chi-square statistic, degrees of freedom, sample variance and p-value.
 #' @examples
@@ -600,7 +600,7 @@ variance_test <- function(x, sigma2 = 1, alternative = c("two.sided", "less", "g
     data.name = deparse(substitute(x))), class = "htest")
 }
 
-#' Variance ratio test
+#' F test for a ratio of variances
 #'
 #' @details Exact F test for a variance ratio under independent normal groups with positive variances.
 #' @param x Real numeric vector of finite observations.
@@ -621,7 +621,7 @@ variance_ratio_test <- function(x, y, ratio = 1, alternative = "two.sided", conf
                   "Variance-ratio inference")
 }
 
-#' Correlation test
+#' Test for correlation
 #'
 #' @details The Pearson t test tests zero population linear correlation
 #' for independent, bivariate normal pairs. For Spearman and Kendall,
@@ -648,7 +648,7 @@ correlation_test <- function(x, y, method = c("pearson", "spearman", "kendall"),
                   "Correlation inference")
 }
 
-#' Chisq independence test
+#' Chi-square test of independence
 #'
 #' @details Chi-square test of independence for count tables from independent units. Sparse-table approximation warnings are retained.
 #' @param counts Matrix of nonnegative integer counts with positive row and column margins.
@@ -671,7 +671,7 @@ chisq_independence_test <- function(counts, correct = TRUE) {
 #'
 #' @details Tests equal probabilities of a positive and negative difference among non-tied observations. For a continuous population this tests the median; the returned interval is for the conditional positive-sign probability, not for the median.
 #' @param x Real numeric vector of finite observations.
-#' @param mu Hypothesized mean, location, or difference, as specified in Details.
+#' @param mu Hypothesised mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param conf Confidence level strictly between zero and one.
 #' @return An `htest` with sign counts, exact p-value, and an estimate and interval for the positive-sign probability among non-ties.
@@ -689,11 +689,13 @@ sign_test <- function(x, mu = 0, alternative = "two.sided", conf = 0.95) {
   a
 }
 
-#' Wilcoxon one test
+#' One-sample Wilcoxon signed-rank test
 #'
-#' @details Signed-rank test: independent observations and symmetry about the hypothesized location. It is not a general median test without symmetry.
+#' @details The signed-rank test assumes independent observations and a
+#' distribution symmetric about the location under the null hypothesis.
+#' Without symmetry, this is not a general test of the median.
 #' @param x Real numeric vector of finite observations.
-#' @param mu Hypothesized mean, location, or difference, as specified in Details.
+#' @param mu Hypothesised mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param exact NULL for R default, or logical requesting exact rank-test calculations where supported.
 #' @return An `htest` with signed-rank statistic and p-value for one sample.
@@ -709,12 +711,12 @@ wilcoxon_one_test <- function(x, mu = 0, alternative = "two.sided", exact = NULL
                   "Wilcoxon signed-rank test")
 }
 
-#' Wilcoxon two test
+#' Wilcoxon rank-sum test for two independent groups
 #'
 #' @details Rank-sum test for independent groups. A location-shift or median interpretation requires additional distributional assumptions, such as common shape.
 #' @param x Real numeric vector of finite observations.
 #' @param y Second real numeric vector; paired functions match observations by position.
-#' @param mu Hypothesized mean, location, or difference, as specified in Details.
+#' @param mu Hypothesised mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param exact NULL for R default, or logical requesting exact rank-test calculations where supported.
 #' @return An `htest` with rank-sum statistic and p-value for independent groups.
@@ -731,12 +733,12 @@ wilcoxon_two_test <- function(x, y, mu = 0, alternative = "two.sided", exact = N
                   "Wilcoxon rank-sum test")
 }
 
-#' Wilcoxon paired test
+#' Paired Wilcoxon signed-rank test
 #'
 #' @details Paired signed-rank test: independent pairs with symmetric differences. Ties and zero-difference warnings are retained.
 #' @param x Real numeric vector of finite observations.
 #' @param y Second real numeric vector; paired functions match observations by position.
-#' @param mu Hypothesized mean, location, or difference, as specified in Details.
+#' @param mu Hypothesised mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param exact NULL for R default, or logical requesting exact rank-test calculations where supported.
 #' @return An `htest` with signed-rank statistic and p-value for the position-matched differences.
@@ -756,7 +758,7 @@ wilcoxon_paired_test <- function(x, y, mu = 0, alternative = "two.sided", exact 
                   "Paired Wilcoxon signed-rank test")
 }
 
-#' Covariance estimate
+#' Estimate sample covariance
 #'
 #' @details Sample covariance, denominator n - 1. Units are the product of the two variable units.
 #' @param x Real numeric vector of finite observations.
@@ -772,7 +774,7 @@ covariance_estimate <- function(x, y) {
   a
 }
 
-#' Correlation estimate
+#' Estimate sample correlation
 #'
 #' @details Pearson linear correlation or Spearman/Kendall rank association. Correlation does not establish causation.
 #' @param x Real numeric vector of finite observations.
@@ -791,7 +793,7 @@ correlation_estimate <- function(x, y, method = c("pearson", "spearman", "kendal
   a
 }
 
-#' Correlation ci
+#' Confidence interval for Pearson correlation
 #'
 #' @details Approximate Fisher-z interval for Pearson correlation with
 #' independent bivariate normal pairs. It requires at least four pairs.
@@ -818,7 +820,7 @@ correlation_ci <- function(x, y, conf = 0.95) {
     context = c("Number of pairs" = length(x)), parameter = "Pearson correlation")
 }
 
-#' Ols fit
+#' Fit an ordinary least-squares model
 #'
 #' @details Fits a full-rank ordinary least-squares model. All response and
 #' predictor variables must be columns of `data`; transformations such as
@@ -844,7 +846,7 @@ ols_fit <- function(formula, data) {
   model
 }
 
-#' Ols coef ci
+#' Confidence intervals for regression coefficients
 #'
 #' @details Classical coefficient t intervals for a full-rank linear model
 #' with positive, representable residual variance. These are not robust to
@@ -861,7 +863,7 @@ ols_coef_ci <- function(model, conf = 0.95) {
   stats::confint(model, level = conf)
 }
 
-#' Ols predict ci
+#' Confidence and prediction intervals for a linear model
 #'
 #' @details A confidence interval estimates the mean response; a prediction
 #' interval concerns one future observation under the same error variance.
@@ -887,7 +889,7 @@ ols_predict_ci <- function(model, newdata, conf = 0.95, interval = c("confidence
   a
 }
 
-#' Anova oneway
+#' One-way analysis of variance
 #'
 #' @details One-way classical ANOVA with independent normal errors and common positive variance. For heterogeneous variances use a suitable alternative rather than treating this as robust ANOVA.
 #' @param x Real numeric vector of finite observations.
@@ -911,7 +913,7 @@ anova_oneway <- function(x, group) {
   stats::aov(response ~ group, data = data.frame(response = x, group = group))
 }
 
-#' Anova tukey
+#' Tukey pairwise comparisons after ANOVA
 #'
 #' @details Tukey simultaneous pairwise comparisons using a single-stratum aov model. Inherits ANOVA assumptions; R adjustments for unbalanced designs have limits.
 #' @param model Fitted linear or ANOVA model as appropriate.
@@ -934,7 +936,7 @@ anova_tukey <- function(model, conf = 0.95) {
   out
 }
 
-#' Mean power
+#' Power for a t test of a mean or mean difference
 #'
 #' @details Normal-model t-test power. For two samples, `n` is per group
 #' and the planning model assumes equal group sizes and variances. For a
@@ -961,7 +963,7 @@ mean_power <- function(n, delta, sd = 1, alpha = 0.05, type = c("one.sample", "t
     type = type, alternative = alternative, strict = TRUE)
 }
 
-#' Sample size mean
+#' Sample size for a t test of a mean or mean difference
 #'
 #' @details Finds the smallest whole number (at least two) whose
 #' model-based t-test power attains the target. Two-sample sizes are per group;

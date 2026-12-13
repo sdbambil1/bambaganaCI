@@ -5,14 +5,13 @@
 #' @param na_strings CSV-only character vector of missing-value codes in
 #'   addition to blank fields. The default `NULL` recognises `"NA"`;
 #'   use `character()` to treat only blank fields as missing.
-#' @details CSV fields are retained as text until their roles are checked.
-#'   A code matching an explicitly declared group, occasion or binary outcome
-#'   label is kept as that label. If a participant ID is itself a missing-value
-#'   code, change `na_strings` so the ID is not flagged as missing. Use
-#'   different labels for actual missing values and observed categories.
-#' A completely blank record is ambiguous and rejected: remove a separator
-#' line, or write an explicit missing code such as `NA` for a one-column record.
-#' Blank fields inside otherwise nonempty records are still treated as missing.
+#' @details CSV fields remain text until the data check assigns column roles.
+#' A declared group, occasion or outcome label takes precedence over a
+#' missing-value code with the same spelling. Use a separate code for missing
+#' values if a participant ID matches a code in `na_strings`.
+#' Remove blank separator lines. To record a missing value in a one-column
+#' file, enter an explicit code such as `NA`. Blank fields in a row with
+#' other entries are treated as missing.
 #' @return A tabular input object. No rows are omitted.
 #' @examples
 #' file <- tempfile(fileext = ".csv")
@@ -42,7 +41,7 @@ bambagana_read <- function(input, source = NULL, na_strings = NULL) {
     # and zero for a blank record outside quotes.
     widths <- widths[!is.na(widths)]
     if (any(widths == 0L))
-      stop("CSV contains a blank record. Remove blank separator lines or encode a missing record explicitly (for example NA).",
+      stop("CSV contains a blank record. Remove blank separator lines or mark the missing value explicitly, for example with NA.",
            call. = FALSE)
     if (length(widths) < 2L || any(widths != widths[1L])) {
       stop("CSV header and rows must have the same number of fields.", call. = FALSE)
@@ -89,10 +88,10 @@ bambagana_read <- function(input, source = NULL, na_strings = NULL) {
     basic = "Independent, identically distributed observations; resampling must represent the sample variation",
     normal = "Independent, identically distributed observations; assess the normal approximation to the sampling distribution",
     bca = "Independent, identically distributed observations with a nondegenerate bootstrap and jackknife",
-    welch = "Independent groups and observations; no equal-variance assumption; degrees of freedom are approximate",
+    welch = "Observations must be independent within and between groups. Welch's method allows unequal variances and uses approximate degrees of freedom.",
     pooled = "Independent normal groups with a common positive variance for exact inference",
     paired_t = "Independent pairs; exact under normal sampling of the within-pair differences with positive variance",
-    wilson = "Independent Bernoulli trials with a common event probability; approximate score coverage",
+    wilson = "Independent Bernoulli trials with a common event probability. Coverage is approximate.",
     exact = "Independent Bernoulli trials with a common event probability; conservative exact interval",
     newcombe = "Two independent binomial groups; approximate score interval for the risk difference",
     legacy = "Two independent binomial groups and adequate counts for a normal approximation",
@@ -441,11 +440,11 @@ bambagana_check <- function(data, design, outcome, group = NULL, groups = NULL,
 #' @param compare Optional alternative method names to run on these same data.
 #' @return An analysis with a numerical table, a named list of method results
 #'   and an audit record. A paired binary test has no risk-difference interval.
-#' @details The checked workflow uses ordinary `boot::boot()` resampling
-#'   whenever a bootstrap method is requested. Bootstrap methods share draws
-#'   when compared. Adding an interval method does not change an existing
-#'   method's seeded result. Direct calls to [bootstrap_mean_ci()] retain
-#'   their original resampling implementation.
+#' @details The checked analysis uses ordinary resampling with
+#' `boot::boot()`. Bootstrap methods share resamples when compared.
+#' With the same data and seed, adding a method leaves existing results
+#' unchanged. Direct calls to [bootstrap_mean_ci()] use that function's
+#' own resampling procedure.
 #' @examples
 #' scores <- data.frame(score = c(2, 4, 5, 6, 8, 11, 15))
 #' checked <- bambagana_check(scores, "one_mean", "score")
@@ -574,10 +573,9 @@ plot.bambagana_analysis <- function(x, ..., xlab = x$audit$units, ylab = "", xli
 #' @return A list with both analyses, a comparison table, differences (second
 #'   rule minus first), and counts of rows retained by each rule. No row
 #'   identities or row positions appear in the returned comparison.
-#' @details Comparisons describe sensitivity to the declared inclusion and
-#'   missing-data rules. They do not show which rule is preferable. Bootstrap
-#'   draws are reproducible under a supplied seed, but samples with different
-#'   retained rows need not share resampled observations.
+#' @details Compare how specified inclusion and missing-data rules affect
+#' the results. Use a seed to reproduce the bootstrap draws. Analyses that
+#' retain different rows need not resample the same observations.
 #' @examples
 #' scores <- data.frame(score = c(3, 4, 7, 8, 10, 12))
 #' all_scores <- bambagana_check(scores, "one_mean", "score")

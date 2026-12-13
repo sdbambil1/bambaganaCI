@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{ols_predict_ci}
 \alias{ols_predict_ci}
-\title{Ols predict ci}
+\title{Confidence and prediction intervals for a linear model}
 \usage{
 ols_predict_ci(
   model,
@@ -24,7 +24,7 @@ ols_predict_ci(
 A matrix with fitted value and lower and upper limits for each row of \code{newdata}.
 }
 \description{
-Ols predict ci
+Confidence and prediction intervals for a linear model
 }
 \details{
 A confidence interval estimates the mean response; a prediction

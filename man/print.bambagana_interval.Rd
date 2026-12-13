@@ -14,7 +14,7 @@
 \item{...}{Additional arguments, reserved for generic compatibility.}
 }
 \value{
-x invisibly. No stored values are changed.
+The original interval, invisibly.
 }
 \description{
 Display a confidence interval

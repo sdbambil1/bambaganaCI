@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{mean_power}
 \alias{mean_power}
-\title{Mean power}
+\title{Power for a t test of a mean or mean difference}
 \usage{
 mean_power(
   n,
@@ -30,7 +30,7 @@ mean_power(
 A \code{power.htest} object with calculated power and the planning inputs.
 }
 \description{
-Mean power
+Power for a t test of a mean or mean difference
 }
 \details{
 Normal-model t-test power. For two samples, \code{n} is per group

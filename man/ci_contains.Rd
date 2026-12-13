@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{ci_contains}
 \alias{ci_contains}
-\title{Ci contains}
+\title{Check whether a confidence interval contains a value}
 \usage{
 ci_contains(lower, upper, value)
 }
@@ -17,7 +17,7 @@ ci_contains(lower, upper, value)
 A logical scalar, true if \verb{lower <= value <= upper}.
 }
 \description{
-Ci contains
+Check whether a confidence interval contains a value
 }
 \details{
 Inclusive containment of a scalar value in a finite interval.

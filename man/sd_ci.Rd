@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{sd_ci}
 \alias{sd_ci}
-\title{Sd ci}
+\title{Confidence interval for a population standard deviation}
 \usage{
 sd_ci(x, conf = 0.95)
 }
@@ -17,7 +17,7 @@ Columns include \code{estimate}, \code{lower}, \code{upper}, \code{conf}, \code{
 \code{assumptions}. \code{as.data.frame()} gives the stored numerical table.
 }
 \description{
-Sd ci
+Confidence interval for a population standard deviation
 }
 \details{
 Square-root transformation of variance_ci; inherits its normality assumption.

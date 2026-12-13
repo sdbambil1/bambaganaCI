@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{ols_coef_ci}
 \alias{ols_coef_ci}
-\title{Ols coef ci}
+\title{Confidence intervals for regression coefficients}
 \usage{
 ols_coef_ci(model, conf = 0.95)
 }
@@ -15,7 +15,7 @@ ols_coef_ci(model, conf = 0.95)
 A matrix of lower and upper limits with one row per regression coefficient.
 }
 \description{
-Ols coef ci
+Confidence intervals for regression coefficients
 }
 \details{
 Classical coefficient t intervals for a full-rank linear model

@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{median_ci}
 \alias{median_ci}
-\title{Median ci}
+\title{Confidence interval for a population median}
 \usage{
 median_ci(x, conf = 0.95)
 }
@@ -17,7 +17,7 @@ Columns include \code{estimate}, \code{lower}, \code{upper}, \code{conf}, \code{
 \code{assumptions}. \code{as.data.frame()} gives the stored numerical table.
 }
 \description{
-Median ci
+Confidence interval for a population median
 }
 \details{
 Uses binomial order-statistic bounds, not bootstrap resampling. For discrete distributions, continuity-based coverage statements need qualification. Small samples may require unbounded intervals.

@@ -9,7 +9,7 @@ sign_test(x, mu = 0, alternative = "two.sided", conf = 0.95)
 \arguments{
 \item{x}{Real numeric vector of finite observations.}
 
-\item{mu}{Hypothesized mean, location, or difference, as specified in Details.}
+\item{mu}{Hypothesised mean, location, or difference, as specified in Details.}
 
 \item{alternative}{Alternative hypothesis accepted by the delegated R test.}
 

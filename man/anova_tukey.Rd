@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{anova_tukey}
 \alias{anova_tukey}
-\title{Anova tukey}
+\title{Tukey pairwise comparisons after ANOVA}
 \usage{
 anova_tukey(model, conf = 0.95)
 }
@@ -15,7 +15,7 @@ anova_tukey(model, conf = 0.95)
 A \code{TukeyHSD} object with pairwise differences, simultaneous interval limits and adjusted p-values.
 }
 \description{
-Anova tukey
+Tukey pairwise comparisons after ANOVA
 }
 \details{
 Tukey simultaneous pairwise comparisons using a single-stratum aov model. Inherits ANOVA assumptions; R adjustments for unbalanced designs have limits.

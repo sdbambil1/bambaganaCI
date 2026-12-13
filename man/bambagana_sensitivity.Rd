@@ -37,10 +37,9 @@ identities or row positions appear in the returned comparison.
 Compare prespecified inclusion rules
 }
 \details{
-Comparisons describe sensitivity to the declared inclusion and
-missing-data rules. They do not show which rule is preferable. Bootstrap
-draws are reproducible under a supplied seed, but samples with different
-retained rows need not share resampled observations.
+Compare how specified inclusion and missing-data rules affect
+the results. Use a seed to reproduce the bootstrap draws. Analyses that
+retain different rows need not resample the same observations.
 }
 \examples{
 scores <- data.frame(score = c(3, 4, 7, 8, 10, 12))

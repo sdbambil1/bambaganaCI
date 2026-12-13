@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{proportion_test}
 \alias{proportion_test}
-\title{Proportion test}
+\title{Exact binomial test for a proportion}
 \usage{
 proportion_test(
   successes,
@@ -27,7 +27,7 @@ proportion_test(
 An \code{htest} with the success and trial counts, exact p-value, observed success proportion and binomial interval.
 }
 \description{
-Proportion test
+Exact binomial test for a proportion
 }
 \details{
 Exact binomial test for independent Bernoulli trials with a common success probability.

@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{ci_width}
 \alias{ci_width}
-\title{Ci width}
+\title{Width of a confidence interval}
 \usage{
 ci_width(lower, upper)
 }
@@ -15,7 +15,7 @@ ci_width(lower, upper)
 A numeric scalar: \code{upper - lower}, in the original measurement units.
 }
 \description{
-Ci width
+Width of a confidence interval
 }
 \details{
 Width of a finite ordered interval, in the original measurement units.

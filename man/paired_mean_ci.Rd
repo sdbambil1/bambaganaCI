@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{paired_mean_ci}
 \alias{paired_mean_ci}
-\title{Paired mean ci}
+\title{Confidence interval for a mean paired difference}
 \usage{
 paired_mean_ci(x, y, conf = 0.95)
 }
@@ -19,7 +19,7 @@ Columns include \code{estimate}, \code{lower}, \code{upper}, \code{conf}, \code{
 \code{assumptions}. \code{as.data.frame()} gives the stored numerical table.
 }
 \description{
-Paired mean ci
+Confidence interval for a mean paired difference
 }
 \details{
 Pairs are matched by vector position. Differences are x minus y.

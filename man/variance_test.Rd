@@ -2,14 +2,14 @@
 % Please edit documentation in R/inference_extension.R
 \name{variance_test}
 \alias{variance_test}
-\title{Variance test}
+\title{Chi-square test for a population variance}
 \usage{
 variance_test(x, sigma2 = 1, alternative = c("two.sided", "less", "greater"))
 }
 \arguments{
 \item{x}{Real numeric vector of finite observations.}
 
-\item{sigma2}{Positive hypothesized population variance.}
+\item{sigma2}{Positive population variance under the null hypothesis.}
 
 \item{alternative}{Alternative hypothesis accepted by the delegated R test.}
 }
@@ -17,7 +17,7 @@ variance_test(x, sigma2 = 1, alternative = c("two.sided", "less", "greater"))
 An \code{htest} with chi-square statistic, degrees of freedom, sample variance and p-value.
 }
 \description{
-Variance test
+Chi-square test for a population variance
 }
 \details{
 Exact chi-square test of a positive population variance under independent normal observations.

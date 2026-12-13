@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{variance_ratio_test}
 \alias{variance_ratio_test}
-\title{Variance ratio test}
+\title{F test for a ratio of variances}
 \usage{
 variance_ratio_test(x, y, ratio = 1, alternative = "two.sided", conf = 0.95)
 }
@@ -21,7 +21,7 @@ variance_ratio_test(x, y, ratio = 1, alternative = "two.sided", conf = 0.95)
 An \code{htest} with F statistic, both degrees of freedom, p-value, estimated variance ratio and its interval.
 }
 \description{
-Variance ratio test
+F test for a ratio of variances
 }
 \details{
 Exact F test for a variance ratio under independent normal groups with positive variances.

@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{correlation_test}
 \alias{correlation_test}
-\title{Correlation test}
+\title{Test for correlation}
 \usage{
 correlation_test(
   x,
@@ -27,7 +27,7 @@ correlation_test(
 An \code{htest} with the selected correlation estimate, test statistic and p-value. Only Pearson returns an interval, when there are at least four pairs.
 }
 \description{
-Correlation test
+Test for correlation
 }
 \details{
 The Pearson t test tests zero population linear correlation

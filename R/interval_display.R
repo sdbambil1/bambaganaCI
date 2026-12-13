@@ -2,7 +2,7 @@
 #' @param x A bambagana_interval result.
 #' @param digits Significant digits for the displayed values, from 1 to 22.
 #' @param ... Additional arguments, reserved for generic compatibility.
-#' @return x invisibly. No stored values are changed.
+#' @return The original interval, invisibly.
 #' @export
 print.bambagana_interval <- function(x, digits = 4L, ...) {
   .bc_display_details(list(...)$details, null_default = TRUE)
@@ -77,7 +77,7 @@ coef.bambagana_interval <- function(object, ...) {
 #' @param parm NULL, 1, or the parameter label displayed in coef(object).
 #' @param level The stored confidence level. A different level is rejected.
 #' @param ... Additional arguments, reserved for generic compatibility.
-#' @return A matrix with lower and upper columns. This does not rerun the analysis.
+#' @return A matrix with the stored lower and upper limits.
 #' @export
 confint.bambagana_interval <- function(object, parm = NULL, level = object$conf, ...) {
   if (nrow(object) != 1L) stop('Extract limits from a single interval result.')

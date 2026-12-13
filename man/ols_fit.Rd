@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{ols_fit}
 \alias{ols_fit}
-\title{Ols fit}
+\title{Fit an ordinary least-squares model}
 \usage{
 ols_fit(formula, data)
 }
@@ -15,7 +15,7 @@ ols_fit(formula, data)
 A full-rank \code{lm} object, including the saved design matrix and response.
 }
 \description{
-Ols fit
+Fit an ordinary least-squares model
 }
 \details{
 Fits a full-rank ordinary least-squares model. All response and

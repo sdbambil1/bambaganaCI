@@ -2,7 +2,7 @@
 % Please edit documentation in R/bambagana_show.R
 \name{bambagana_show}
 \alias{bambagana_show}
-\title{Display a bambaganaCI Statistical Result}
+\title{Display a statistical result}
 \usage{
 bambagana_show(
   result,
@@ -27,21 +27,19 @@ bambagana_show(
 The original result, returned invisibly.
 }
 \description{
-Explicitly prints a statistical result to the console without modifying it.
-Use \code{capture.output()} to collect this display rather than printing it.
-Calculations do not call this display automatically. The \code{\link[=bambagana]{bambagana()}}
-dispatcher captures it and emits suppressible messages instead.
+Print a result without changing its stored values. Use \code{capture.output()}
+to collect this display as text. \code{\link[=bambagana]{bambagana()}} emits its summaries as
+messages that can be suppressed.
 }
 \details{
 Supports confidence intervals, hypothesis tests, linear models,
-analysis of variance, numeric estimates, and the method catalog.
+analysis of variance, numeric estimates and the method catalogue.
 
 Standard R print methods are not overwritten. Statistical calculations
 and original result structures are unchanged.
 
-The optional test conclusion uses the requested significance threshold.
-Omit alpha to display the p-value without printing a test verdict.
-No test is recomputed.
+Set \code{alpha} to give a test conclusion at that significance level. Omit it
+to display the p-value without a decision. The test is not recalculated.
 }
 \examples{
 x <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)

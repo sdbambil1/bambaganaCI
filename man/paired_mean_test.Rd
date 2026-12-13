@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{paired_mean_test}
 \alias{paired_mean_test}
-\title{Paired mean test}
+\title{Paired t test for a mean difference}
 \usage{
 paired_mean_test(x, y, mu = 0, alternative = "two.sided", conf = 0.95)
 }
@@ -11,7 +11,7 @@ paired_mean_test(x, y, mu = 0, alternative = "two.sided", conf = 0.95)
 
 \item{y}{Second real numeric vector; paired functions match observations by position.}
 
-\item{mu}{Hypothesized mean, location, or difference, as specified in Details.}
+\item{mu}{Hypothesised mean, location, or difference, as specified in Details.}
 
 \item{alternative}{Alternative hypothesis accepted by the delegated R test.}
 
@@ -21,7 +21,7 @@ paired_mean_test(x, y, mu = 0, alternative = "two.sided", conf = 0.95)
 An \code{htest} with t statistic, p-value, estimated mean paired difference and its interval.
 }
 \description{
-Paired mean test
+Paired t test for a mean difference
 }
 \details{
 Paired t test of mean(x - y). Exact for independent normally distributed pair differences.

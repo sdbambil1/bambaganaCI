@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{sample_size_mean}
 \alias{sample_size_mean}
-\title{Sample size mean}
+\title{Sample size for a t test of a mean or mean difference}
 \usage{
 sample_size_mean(
   delta,
@@ -30,7 +30,7 @@ sample_size_mean(
 A one-row data frame with the minimum \code{n}, target and achieved power, and the planning inputs.
 }
 \description{
-Sample size mean
+Sample size for a t test of a mean or mean difference
 }
 \details{
 Finds the smallest whole number (at least two) whose

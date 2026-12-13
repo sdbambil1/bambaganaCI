@@ -38,11 +38,11 @@ and an audit record. A paired binary test has no risk-difference interval.
 Run a method on checked data
 }
 \details{
-The checked workflow uses ordinary \code{boot::boot()} resampling
-whenever a bootstrap method is requested. Bootstrap methods share draws
-when compared. Adding an interval method does not change an existing
-method's seeded result. Direct calls to \code{\link[=bootstrap_mean_ci]{bootstrap_mean_ci()}} retain
-their original resampling implementation.
+The checked analysis uses ordinary resampling with
+\code{boot::boot()}. Bootstrap methods share resamples when compared.
+With the same data and seed, adding a method leaves existing results
+unchanged. Direct calls to \code{\link[=bootstrap_mean_ci]{bootstrap_mean_ci()}} use that function's
+own resampling procedure.
 }
 \examples{
 scores <- data.frame(score = c(2, 4, 5, 6, 8, 11, 15))

@@ -10,7 +10,12 @@ vignette: >
 
 ## Before-and-after measurements
 
-Suppose four participants take the same assessment before and after a lesson. The target is the mean change in score, defined as after minus before. A paired analysis uses one difference per participant; it does not treat the eight scores as independent. This illustration assumes independent participants and uses a t interval for the differences. The four observations do not establish that the differences are normally distributed, nor does this design establish a causal effect of the lesson.
+Four participants take the same assessment before and after a lesson.
+For each participant, subtract the score before the lesson from the score after
+it. The paired t interval estimates the mean of these differences. Exact
+coverage assumes independent participants and normally distributed differences.
+Four pairs give little information about the distribution of the differences,
+and the study design cannot establish whether the lesson caused the change.
 
 ```{r}
 library(bambaganaCI)
@@ -32,13 +37,27 @@ fit$audit[c('read', 'excluded', 'used', 'n', 'contrast',
   'excluded_pairs', 'exclusion_counts')]
 ```
 
-The estimated change is 2.5 score points. Report the interval in score points and the number of complete pairs. Missing outcomes or unmatched records stop the default workflow. If complete-pair analysis is appropriate for the question, request it with `missing = 'omit'`. The audit distinguishes a missing visit (one observed row excluded) from a missing outcome in a matched pair (two observed rows excluded). Rows excluded by a declared inclusion rule are counted separately, before pair matching. Missing IDs and duplicate ID/occasion cells stop regardless of the missing-outcome policy.
+The estimated change is 2.5 points. Report the interval in points and give the
+number of complete pairs. By default, the check stops if an outcome is missing
+or a visit has no match. Use `missing = 'omit'` if a complete-pair analysis is
+appropriate. The audit counts a missing visit as one excluded row and a matched
+pair with a missing outcome as two. It counts rows removed by the inclusion
+rule before matching. The check always stops if an ID is missing or an ID
+appears twice at the same visit.
 
-Blank CSV fields and the text `NA` are treated as missing by default in the selected columns. A completely blank record is rejected; encode a missing observation explicitly, for example with `NA` in a one-column file. You can supply another set of codes with `na_strings` when reading the file. A declared group, occasion or event label takes precedence over a missing code with the same spelling. If `NA` is an actual participant ID, use different missing codes in the file and declare them explicitly. The audit records the chosen CSV codes. Never put identifiers or sensitive values in the dataset label or an inclusion-rule description.
+By default, blank CSV fields and `NA` mark missing values in the selected
+columns. The reader rejects a completely blank record. Write `NA` for a missing
+observation in a one-column file, or specify another code with `na_strings`.
+A declared group, occasion or event label takes precedence over a missing-value
+code with the same spelling. If `NA` is a participant ID, choose and specify a
+different missing-value code. The audit records the codes used. Keep identifiers
+and sensitive values out of the dataset label and inclusion-rule description.
 
 ## Sensitivity to a declared inclusion rule
 
-Suppose one follow-up was flagged by a rule written before examining the scores. Compare the analysis that retains that pair with one that excludes **both** of its rows. This is a sensitivity comparison, not a rule for discarding inconvenient observations.
+A rule set before examining the scores flags one follow-up record. Compare the
+analysis that keeps the pair with one that excludes **both** rows. Use the
+comparison to assess how the rule affects the estimate and interval.
 
 ```{r}
 keep <- scores$participant != '04'
@@ -51,12 +70,17 @@ sensitivity$change
 sensitivity$retained_rows
 ```
 
-Both analyses use the same data source, method and contrast. The comparison reports how many rows overlap; it does not disclose their IDs or positions.
+Both analyses use the same data source, method and contrast. The comparison
+reports the number of rows used in both analyses without giving IDs or row
+positions.
 
 
 ## Independent binary outcomes
 
-Use separate declared event labels and group order. The contrast is the first group minus the second. Newcombe's score interval is an approximation for the difference in two independent binomial probabilities, not an exact interval or a paired method. In this example the event count is low enough to make the distinction between a calculation and its assumptions important.
+Specify the event and non-event labels and the order of the groups. The
+contrast is the first group minus the second. Newcombe's score method gives
+an approximate interval for the difference between two independent binomial
+probabilities. It does not apply to paired data.
 
 ```{r}
 outcomes <- data.frame(group = rep(c('A', 'B'), c(20, 20)),
@@ -69,7 +93,11 @@ fit <- bambagana_analyse(checked, 'newcombe')
 fit$table
 ```
 
-Before any interval is calculated, the eligibility table flags that the legacy normal approximation may be unreliable: at least one expected event or non-event count under a common proportion is below five. The method remains available unless the pooled margin is zero. To compare it with Newcombe's interval, supply `compare = 'legacy'` and keep any small-count warning visible. Both procedures use the same observations and confidence level. The check does not choose a method for you.
+The eligibility table flags the legacy normal approximation because at least
+one expected event or non-event count under a common proportion is below five.
+The legacy method remains available if both pooled margins are positive.
+Set `compare = 'legacy'` to compare the intervals on the same observations
+at the same confidence level. Keep the small-count warning visible.
 
 ## Comparing intervals for a mean
 
@@ -82,11 +110,22 @@ comparison$table
 plot(comparison)
 ```
 
-The two bootstrap methods share resamples in this comparison; the t method does not resample. Both method results are saved in the named `comparison$result` list. Requesting another method with the same seed and data does not change the seeded result for an existing method. The plot uses the saved bounds, does not rerun the bootstrap, and accepts an axis label such as `plot(comparison, xlab = "Score points")`. Differences in widths on one sample are not differences in long-run coverage.
+The bootstrap methods share resamples. The t interval uses no resampling.
+The named list `comparison$result` contains the result for each method.
+With the same data and seed, adding a method leaves the existing results
+unchanged. The plot uses the stored limits. To change the axis label, use
+`plot(comparison, xlab = "Score points")`. Comparing widths on one sample
+does not establish which method has better coverage.
 
 ## Paired binary outcomes
 
-Declare the event, participant and occasion as above and use design `paired_proportion` with method `exact_mcnemar`. The test conditions on the number of discordant pairs. It compares the two directions of change, and the reported effect is the observed after-minus-before difference in proportions. This workflow does not return a confidence interval for that paired risk difference. If no participants switch, the result reports no discordant pairs and does not issue a verdict. To interpret a p-value against a prespecified threshold, pass `alpha`.
+Specify the event, participant and occasion. Use design `paired_proportion`
+and method `exact_mcnemar`. The test compares the two directions of change
+conditional on the number of discordant pairs. The result gives the observed
+proportion at the second occasion minus the proportion at the first, without a
+confidence interval. If nobody switches, the result reports that there are
+no discordant pairs and gives no test decision. Set `alpha` to the
+prespecified significance level.
 
 ```{r}
 binary <- data.frame(id = rep(seq_len(6), 2),
@@ -104,4 +143,8 @@ Three participants switched to the event and one switched away from it. The exac
 
 ## Sharing results
 
-Share the result table and audit record rather than the prepared data object. The audit records column roles, counts, method, contrast order, settings and known seed information, but omits raw rows and participant IDs. This workflow does not support survey, cluster or general repeated-measures inference. Confirm that the declared design and method match the question before reporting the result.
+Share the result table and audit record. The audit gives column roles, counts,
+the method, the contrast order, settings and any known seed. It omits raw rows
+and participant IDs. The workflow does not support survey, clustered or general
+repeated-measures designs. Check that the design and method answer the study
+question before reporting the result.

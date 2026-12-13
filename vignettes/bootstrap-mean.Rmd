@@ -10,8 +10,8 @@ vignette: >
 
 ## Estimate a mean
 
-The package calculates intervals for the ordinary population mean. This example
-uses independent normal observations with known population mean 2.
+This example estimates a population mean from independent normal observations.
+The simulation uses a population mean of 2.
 
 ```{r}
 library(bambaganaCI)
@@ -24,9 +24,9 @@ standard
 bootstrap
 ```
 
-The standard t interval has exact coverage under the independent normal model
-with common positive variance. Bootstrap coverage depends on the population,
-sample size, interval method, and resampling accuracy.
+The standard t interval has exact coverage for independent normal observations
+with a common positive variance. Bootstrap coverage depends on the population,
+sample size and interval method, as well as the number of resamples.
 
 ## Extract results
 
@@ -37,8 +37,8 @@ rbind(as.data.frame(standard), as.data.frame(bootstrap))
 bootstrap$diagnostics
 ```
 
-`confint()` extracts the stored interval. To request a different confidence level,
-recalculate using `conf`; it cannot simply relabel the existing interval.
+`confint()` extracts the stored limits. For a different confidence level, rerun
+the calculation with the required value of `conf`.
 
 ```{r}
 set.seed(1998)
@@ -46,9 +46,8 @@ interval_90 <- bootstrap_mean_ci(x, conf = 0.90)
 confint(interval_90)
 ```
 
-The `$estimate`, `$lower`, `$upper`, and `$bootstrap_means` fields remain available
-for existing code. Bootstrap SE is the standard deviation of the resampled means;
-it is not the standard deviation of the original observations.
+The result also stores `$estimate`, `$lower`, `$upper` and `$bootstrap_means`.
+The bootstrap standard error is the standard deviation of the resampled means.
 
 ## Compare supported methods on one sample
 
@@ -61,10 +60,11 @@ comparison <- lapply(methods, function(method) {
 do.call(rbind, comparison)
 ```
 
-Percentile uses type-7 quantiles; basic reflects these about the sample mean.
-Normal uses estimated bootstrap bias correction and bootstrap SE. BCa delegates
-to `boot::boot.ci`, whose interpolation convention differs from type-7 quantiles.
-No ranking of these methods can be established from one observed sample.
+The percentile interval uses type-7 quantiles. The basic interval reflects
+those quantiles about the sample mean. The normal interval uses the bootstrap
+standard error and an estimate of bias. BCa uses the interpolation in
+`boot::boot.ci()`. Intervals from one sample cannot establish which method has
+better coverage.
 
 ## Numerical protection
 
@@ -77,34 +77,34 @@ c(tiny_SE_in_original_units = tiny$bootstrap_se / 1e-200,
   ordinary_SE = ordinary$bootstrap_se)
 ```
 
-Extreme magnitudes and large offsets use centered, scaled arithmetic.
-Unrepresentable intervals produce an error. Scaling protects computation;
-it does not change the statistical assumptions.
+For values with extreme magnitudes or large offsets, the calculation centres
+and scales the data. It stops if the limits cannot be represented accurately.
+The statistical assumptions are unchanged.
 
 ## Interpretation and limitations
 
-A 95% confidence procedure aims to contain the fixed population mean in 95% of
-repeated samples under its assumptions. This is not a 95% probability statement
-about the fixed mean after observing this particular interval. For the simulated
-example we can check this interval's inclusion, but one result cannot establish
-coverage:
+Under its assumptions, a 95% confidence procedure aims to produce limits that
+contain the fixed population mean in 95% of repeated samples. The example
+checks whether one interval contains that mean. Estimating coverage requires
+repeated samples.
 
 ```{r}
 bootstrap$lower <= 2 && 2 <= bootstrap$upper
 ```
 
-The authors' 10,000-dataset stress studies found substantial BCa undercoverage
-and percentile undercoverage for scaled t(3) and contaminated normal data at
-sample sizes 30 and 100. These findings concern the evaluated simulation
-settings; they do not establish coverage properties for other populations.
-Finite variance alone does not guarantee BCa higher-order accuracy. The mean remains sensitive
-to outliers, and ordinary resampling is inappropriate for clustered or dependent
-data without a suitable design.
+In simulations with 10,000 datasets per setting, BCa intervals fell substantially
+short of nominal coverage for scaled t(3) and contaminated normal data at sample
+sizes 30 and 100. Percentile intervals also fell short in those settings. Other
+populations may give different results. Finite variance alone does not guarantee
+the higher-order accuracy of BCa intervals. The mean remains sensitive to
+outliers. Clustered or dependent data need a resampling design that accounts for
+the dependence.
 
-Constant observations produce a zero-width empirical bootstrap interval; this
-is not evidence of zero population uncertainty. The t function rejects constant
-samples. Bootstrap results report degeneracy and scaling diagnostics. Retained
-warnings should be inspected rather than suppressed in routine analysis.
+A constant sample gives a bootstrap interval of zero width. This does not
+establish that the population variance is zero. The t function rejects constant
+samples.
+Bootstrap results record whether the interval has zero width and whether the
+calculation rescaled the data. Read any warnings before reporting the result.
 
 ## Software environment
 
@@ -115,10 +115,9 @@ sessionInfo()
 
 ## Empirical coverage and reliability
 
-A confidence interval that is computed successfully does not
-necessarily achieve its nominal coverage probability. Bootstrap
-performance depends on the population distribution, sample size,
-and interval construction.
+We measured coverage by counting how often each interval contained the
+population mean. Coverage can differ by population, sample size and
+interval method.
 
 ### Simulation design
 
@@ -148,8 +147,7 @@ All 4,000 BCa intervals were computed successfully, with no
 warnings in this experiment.
 
 The BCa coverage estimates had Monte Carlo standard errors
-of approximately 0.0083 to 0.0097. These quantify simulation
-uncertainty, not uncertainty in individual confidence intervals.
+of approximately 0.0083 to 0.0097. They measure the simulation error in the estimated coverage rates.
 
 ### Paired comparison
 
@@ -162,10 +160,8 @@ The estimated BCa-minus-t coverage differences were:
 | Student t(3) | 20 | -0.067 | 0.0080 |
 | Student t(3) | 50 | -0.036 | 0.0062 |
 
-The heavy-tailed settings showed substantially lower BCa
-coverage than the classical t benchmark in this experiment.
-These findings do not establish that one method is universally
-preferable.
+For Student t(3) data, BCa coverage was lower than coverage of the t interval
+at both sample sizes. These comparisons apply to the settings studied.
 
 ### Numerical stability
 
@@ -181,22 +177,17 @@ bootstrap Monte Carlo variability. It does not eliminate
 sampling bias, guarantee nominal coverage, or correct
 dependence and other violations of statistical assumptions.
 
-The package retains its default of 2,000 resamples.
-Users may specify a different value through the B argument.
+The default is 2,000 resamples. Set `B` to use a different number.
 
 ### Reference implementation
 
 The BCa calculation uses boot::boot() for resampling and
 boot::boot.ci() for interval construction.
 
-A separate numerical verification compared the package
-wrapper directly with these functions using normal,
-exponential, and Student t(3) samples. All three comparisons
-reproduced the reference bootstrap replicates and interval
-endpoints to numerical tolerance.
-
-This establishes agreement with the reference implementation
-for the tested inputs, not universal coverage validity.
+For normal, exponential and Student t(3) samples, the package and the
+reference functions gave the same bootstrap replicates and limits within
+numerical tolerance. This check establishes numerical agreement for those
+inputs. Coverage was assessed separately in the simulations.
 
 ### Practical interpretation
 

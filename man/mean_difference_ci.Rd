@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{mean_difference_ci}
 \alias{mean_difference_ci}
-\title{Mean difference ci}
+\title{Confidence interval for a difference between independent means}
 \usage{
 mean_difference_ci(x, y, conf = 0.95, var_equal = FALSE)
 }
@@ -21,7 +21,7 @@ Columns include \code{estimate}, \code{lower}, \code{upper}, \code{conf}, \code{
 \code{assumptions}. \code{as.data.frame()} gives the stored numerical table.
 }
 \description{
-Mean difference ci
+Confidence interval for a difference between independent means
 }
 \details{
 Estimates mean(x) minus mean(y) from independent groups, with

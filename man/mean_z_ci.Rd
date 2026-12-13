@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{mean_z_ci}
 \alias{mean_z_ci}
-\title{Mean z ci}
+\title{Confidence interval for a mean with known standard deviation}
 \usage{
 mean_z_ci(x, sigma, conf = 0.95)
 }
@@ -19,7 +19,7 @@ Columns include \code{estimate}, \code{lower}, \code{upper}, \code{conf}, \code{
 \code{assumptions}. \code{as.data.frame()} gives the stored numerical table.
 }
 \description{
-Mean z ci
+Confidence interval for a mean with known standard deviation
 }
 \details{
 sigma must be the known population SD, not an estimated sample SD.

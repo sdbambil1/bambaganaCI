@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{covariance_estimate}
 \alias{covariance_estimate}
-\title{Covariance estimate}
+\title{Estimate sample covariance}
 \usage{
 covariance_estimate(x, y)
 }
@@ -15,7 +15,7 @@ covariance_estimate(x, y)
 A numeric scalar: sample covariance in the product of the variable units.
 }
 \description{
-Covariance estimate
+Estimate sample covariance
 }
 \details{
 Sample covariance, denominator n - 1. Units are the product of the two variable units.

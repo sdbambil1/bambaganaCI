@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{variance_ci}
 \alias{variance_ci}
-\title{Variance ci}
+\title{Confidence interval for a population variance}
 \usage{
 variance_ci(x, conf = 0.95)
 }
@@ -17,7 +17,7 @@ Columns include \code{estimate}, \code{lower}, \code{upper}, \code{conf}, \code{
 \code{assumptions}. \code{as.data.frame()} gives the stored numerical table.
 }
 \description{
-Variance ci
+Confidence interval for a population variance
 }
 \details{
 Chi-square variance interval relies on normality, and can be sensitive to departures from normality.

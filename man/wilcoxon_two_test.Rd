@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{wilcoxon_two_test}
 \alias{wilcoxon_two_test}
-\title{Wilcoxon two test}
+\title{Wilcoxon rank-sum test for two independent groups}
 \usage{
 wilcoxon_two_test(x, y, mu = 0, alternative = "two.sided", exact = NULL)
 }
@@ -11,7 +11,7 @@ wilcoxon_two_test(x, y, mu = 0, alternative = "two.sided", exact = NULL)
 
 \item{y}{Second real numeric vector; paired functions match observations by position.}
 
-\item{mu}{Hypothesized mean, location, or difference, as specified in Details.}
+\item{mu}{Hypothesised mean, location, or difference, as specified in Details.}
 
 \item{alternative}{Alternative hypothesis accepted by the delegated R test.}
 
@@ -21,7 +21,7 @@ wilcoxon_two_test(x, y, mu = 0, alternative = "two.sided", exact = NULL)
 An \code{htest} with rank-sum statistic and p-value for independent groups.
 }
 \description{
-Wilcoxon two test
+Wilcoxon rank-sum test for two independent groups
 }
 \details{
 Rank-sum test for independent groups. A location-shift or median interpretation requires additional distributional assumptions, such as common shape.

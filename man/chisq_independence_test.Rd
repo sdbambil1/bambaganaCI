@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{chisq_independence_test}
 \alias{chisq_independence_test}
-\title{Chisq independence test}
+\title{Chi-square test of independence}
 \usage{
 chisq_independence_test(counts, correct = TRUE)
 }
@@ -15,7 +15,7 @@ chisq_independence_test(counts, correct = TRUE)
 An \code{htest} with chi-square statistic, degrees of freedom, p-value and observed and fitted counts.
 }
 \description{
-Chisq independence test
+Chi-square test of independence
 }
 \details{
 Chi-square test of independence for count tables from independent units. Sparse-table approximation warnings are retained.

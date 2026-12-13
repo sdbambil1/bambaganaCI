@@ -6,9 +6,9 @@
 #' @details Exact coverage requires independent normal observations
 #' with a common positive variance. Outside this model, coverage is
 #' approximate and may be poor for small or heavy-tailed samples.
-#' Constant samples are rejected because studentization is undefined.
-#' Scaling protects variance calculations from overflow and underflow;
-#' unrepresentable results produce an error.
+#' The t interval requires positive sample variance.
+#' The calculation rescales the data to reduce the risk of overflow
+#' or underflow. It stops if the results cannot be represented accurately.
 #' @return A mean_t_ci object containing estimate, lower, upper, standard_error, n,
 #' df, conf, method, and assumptions.
 #' @examples

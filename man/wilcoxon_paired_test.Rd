@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{wilcoxon_paired_test}
 \alias{wilcoxon_paired_test}
-\title{Wilcoxon paired test}
+\title{Paired Wilcoxon signed-rank test}
 \usage{
 wilcoxon_paired_test(x, y, mu = 0, alternative = "two.sided", exact = NULL)
 }
@@ -11,7 +11,7 @@ wilcoxon_paired_test(x, y, mu = 0, alternative = "two.sided", exact = NULL)
 
 \item{y}{Second real numeric vector; paired functions match observations by position.}
 
-\item{mu}{Hypothesized mean, location, or difference, as specified in Details.}
+\item{mu}{Hypothesised mean, location, or difference, as specified in Details.}
 
 \item{alternative}{Alternative hypothesis accepted by the delegated R test.}
 
@@ -21,7 +21,7 @@ wilcoxon_paired_test(x, y, mu = 0, alternative = "two.sided", exact = NULL)
 An \code{htest} with signed-rank statistic and p-value for the position-matched differences.
 }
 \description{
-Wilcoxon paired test
+Paired Wilcoxon signed-rank test
 }
 \details{
 Paired signed-rank test: independent pairs with symmetric differences. Ties and zero-difference warnings are retained.

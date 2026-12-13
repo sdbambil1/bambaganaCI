@@ -1,10 +1,10 @@
 # bambaganaCI
 
-bambaganaCI helps students, educators and researchers run, compare and report classical inference methods in R.
+bambaganaCI gives students, educators and researchers one R interface for confidence intervals, hypothesis tests and related methods.
 
 ## Quick install
 
-**Built archive.** Download the `.tar.gz` from the [v0.3.7 release](https://github.com/sdbambil1/bambaganaCI/releases/tag/v0.3.7) or from the [v0.3.8 check record](cran-comments.md#check-results) (unzip the Actions download first). In R, select the downloaded tarball:
+**Built archive.** Download the `.tar.gz` from the [v0.3.7 release](https://github.com/sdbambil1/bambaganaCI/releases/tag/v0.3.7) or from the [v0.3.8 check record](cran-comments.md#check-results) (unzip the Actions download first). In R, select that file:
 
 ```r
 install.packages(file.choose(), repos = NULL, type = "source")
@@ -12,7 +12,7 @@ install.packages(file.choose(), repos = NULL, type = "source")
 
 Install `boot` first if it is not already available. The built archive includes vignettes.
 
-**GitHub draft branch.** v0.3.8 is under review in [PR #4](https://github.com/sdbambil1/bambaganaCI/pull/4), is not on CRAN and requires R 4.2.2 or later. The branch install skips building vignettes; use the online links below.
+**GitHub draft branch.** v0.3.8 is under review in [PR #4](https://github.com/sdbambil1/bambaganaCI/pull/4), is not on CRAN and requires R 4.2.2 or later. This installation omits the vignettes. Read them online under [Repository guide](#repository-guide).
 
 ```r
 if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
@@ -29,18 +29,18 @@ fit <- bambagana("confidence interval", scores, display = FALSE)
 as.data.frame(fit)
 ```
 
-This returns the estimate and 95% one-sample t interval for a population mean. The task name is an alias for `mean_t_ci()`; it does not choose a method from the data. Omit `display = FALSE` for the console summary. Warnings and errors stay visible either way.
+The result gives the sample mean and a 95% t interval for the population mean. This command calls `mean_t_ci()` regardless of the data supplied. Omit `display = FALSE` to show the summary in the console. Warnings and errors remain visible.
 
-From a data frame or tibble, pass a column as `data[["score"]]`. For matched vectors, `paired_mean_ci(after, before)` estimates **after minus before**. If the rows are not already matched, use the [checked-analysis vignette](vignettes/checked-analysis.Rmd) to match by ID and account for missing visits or scores.
+From a data frame or tibble, pass a column as `data[["score"]]`. For matched vectors, `paired_mean_ci(after, before)` estimates **after minus before**. To match records by ID and account for missing visits or scores, follow the [checked-analysis example](vignettes/checked-analysis.Rmd).
 
 ## Find a method: 40 statistical functions
 
-Open the group that matches your question. Each function links to its arguments and assumptions. In R, run `bambagana("methods")` for common tasks or `bambagana_catalog("proportion")` to search.
+Follow a function link to see its arguments and assumptions. In R, run `bambagana("methods")` for common tasks or search the catalogue with `bambagana_catalog("proportion")`.
 
 <details>
 <summary>Describe a sample</summary>
 
-| Function | Use it to… |
+| Function | Purpose |
 | --- | --- |
 | [`describe_numeric()`](man/describe_numeric.Rd) | Summarise the centre, spread and range of one numeric sample. |
 | [`mean_se()`](man/mean_se.Rd) | Estimate the standard error of a sample mean. |
@@ -50,7 +50,7 @@ Open the group that matches your question. Each function links to its arguments 
 <details>
 <summary>Estimate or test one mean</summary>
 
-| Function | Use it to… |
+| Function | Purpose |
 | --- | --- |
 | [`mean_t_ci()`](man/mean_t_ci.Rd) | Calculate a t interval for a mean when the population SD is unknown. |
 | [`mean_z_ci()`](man/mean_z_ci.Rd) | Calculate a z interval for a mean when the population SD is known. |
@@ -63,7 +63,7 @@ Open the group that matches your question. Each function links to its arguments 
 <details>
 <summary>Compare two means</summary>
 
-| Function | Use it to… |
+| Function | Purpose |
 | --- | --- |
 | [`mean_difference_ci()`](man/mean_difference_ci.Rd) | Estimate the difference between independent group means. |
 | [`two_mean_test()`](man/two_mean_test.Rd) | Test the difference between independent group means. |
@@ -75,7 +75,7 @@ Open the group that matches your question. Each function links to its arguments 
 <details>
 <summary>Estimate or compare proportions</summary>
 
-| Function | Use it to… |
+| Function | Purpose |
 | --- | --- |
 | [`proportion_ci()`](man/proportion_ci.Rd) | Calculate a Wilson or exact binomial interval from a success count. |
 | [`proportion_test()`](man/proportion_test.Rd) | Test a single success probability with the exact binomial test. |
@@ -87,7 +87,7 @@ Open the group that matches your question. Each function links to its arguments 
 <details>
 <summary>Estimate or compare variation</summary>
 
-| Function | Use it to… |
+| Function | Purpose |
 | --- | --- |
 | [`variance_ci()`](man/variance_ci.Rd) | Calculate a chi-square interval for a population variance. |
 | [`sd_ci()`](man/sd_ci.Rd) | Calculate an interval for a population standard deviation. |
@@ -100,7 +100,7 @@ Open the group that matches your question. Each function links to its arguments 
 <details>
 <summary>Association, regression and ANOVA</summary>
 
-| Function | Use it to… |
+| Function | Purpose |
 | --- | --- |
 | [`covariance_estimate()`](man/covariance_estimate.Rd) | Estimate covariance between two variables. |
 | [`correlation_estimate()`](man/correlation_estimate.Rd) | Estimate Pearson, Spearman or Kendall association. |
@@ -118,7 +118,7 @@ Open the group that matches your question. Each function links to its arguments 
 <details>
 <summary>Medians, signs and ranks</summary>
 
-| Function | Use it to… |
+| Function | Purpose |
 | --- | --- |
 | [`median_ci()`](man/median_ci.Rd) | Calculate an order-statistic interval for a median. |
 | [`sign_test()`](man/sign_test.Rd) | Test the balance of positive and negative signs, excluding ties. |
@@ -131,13 +131,13 @@ Open the group that matches your question. Each function links to its arguments 
 <details>
 <summary>Power, sample size and interval utilities</summary>
 
-| Function | Use it to… |
+| Function | Purpose |
 | --- | --- |
 | [`mean_power()`](man/mean_power.Rd) | Calculate power for a one-sample, two-sample or paired t test. |
 | [`sample_size_mean()`](man/sample_size_mean.Rd) | Find the smallest sample size that meets a t-test power target. |
 | [`mc_se()`](man/mc_se.Rd) | Estimate the Monte Carlo standard error of a proportion. |
 | [`ci_width()`](man/ci_width.Rd) | Calculate the width of a stored interval. |
-| [`ci_contains()`](man/ci_contains.Rd) | Check whether an interval contains a specified value. |
+| [`ci_contains()`](man/ci_contains.Rd) | Check whether a value lies between the interval bounds. |
 
 </details>
 

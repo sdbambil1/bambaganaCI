@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{correlation_ci}
 \alias{correlation_ci}
-\title{Correlation ci}
+\title{Confidence interval for Pearson correlation}
 \usage{
 correlation_ci(x, y, conf = 0.95)
 }
@@ -19,7 +19,7 @@ Columns include \code{estimate}, \code{lower}, \code{upper}, \code{conf}, \code{
 \code{assumptions}. \code{as.data.frame()} gives the stored numerical table.
 }
 \description{
-Correlation ci
+Confidence interval for Pearson correlation
 }
 \details{
 Approximate Fisher-z interval for Pearson correlation with

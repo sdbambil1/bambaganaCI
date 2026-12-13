@@ -2,14 +2,14 @@
 % Please edit documentation in R/inference_extension.R
 \name{wilcoxon_one_test}
 \alias{wilcoxon_one_test}
-\title{Wilcoxon one test}
+\title{One-sample Wilcoxon signed-rank test}
 \usage{
 wilcoxon_one_test(x, mu = 0, alternative = "two.sided", exact = NULL)
 }
 \arguments{
 \item{x}{Real numeric vector of finite observations.}
 
-\item{mu}{Hypothesized mean, location, or difference, as specified in Details.}
+\item{mu}{Hypothesised mean, location, or difference, as specified in Details.}
 
 \item{alternative}{Alternative hypothesis accepted by the delegated R test.}
 
@@ -19,10 +19,12 @@ wilcoxon_one_test(x, mu = 0, alternative = "two.sided", exact = NULL)
 An \code{htest} with signed-rank statistic and p-value for one sample.
 }
 \description{
-Wilcoxon one test
+One-sample Wilcoxon signed-rank test
 }
 \details{
-Signed-rank test: independent observations and symmetry about the hypothesized location. It is not a general median test without symmetry.
+The signed-rank test assumes independent observations and a
+distribution symmetric about the location under the null hypothesis.
+Without symmetry, this is not a general test of the median.
 }
 \examples{
 wilcoxon_one_test(1:10, mu = 5)

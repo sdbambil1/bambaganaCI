@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{correlation_estimate}
 \alias{correlation_estimate}
-\title{Correlation estimate}
+\title{Estimate sample correlation}
 \usage{
 correlation_estimate(x, y, method = c("pearson", "spearman", "kendall"))
 }
@@ -17,7 +17,7 @@ correlation_estimate(x, y, method = c("pearson", "spearman", "kendall"))
 A numeric scalar: the requested sample correlation or rank association.
 }
 \description{
-Correlation estimate
+Estimate sample correlation
 }
 \details{
 Pearson linear correlation or Spearman/Kendall rank association. Correlation does not establish causation.

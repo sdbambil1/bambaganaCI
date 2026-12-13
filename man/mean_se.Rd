@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{mean_se}
 \alias{mean_se}
-\title{Mean se}
+\title{Standard error of a sample mean}
 \usage{
 mean_se(x)
 }
@@ -13,7 +13,7 @@ mean_se(x)
 A numeric scalar: the sample SD divided by the square root of the sample size.
 }
 \description{
-Mean se
+Standard error of a sample mean
 }
 \details{
 Estimated standard error of an independent sample mean. Finite population variance is assumed. This is not a robust estimator.

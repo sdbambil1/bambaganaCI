@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{anova_oneway}
 \alias{anova_oneway}
-\title{Anova oneway}
+\title{One-way analysis of variance}
 \usage{
 anova_oneway(x, group)
 }
@@ -15,7 +15,7 @@ anova_oneway(x, group)
 An \code{aov} object for the one-way model; \code{summary()} gives its ANOVA table.
 }
 \description{
-Anova oneway
+One-way analysis of variance
 }
 \details{
 One-way classical ANOVA with independent normal errors and common positive variance. For heterogeneous variances use a suitable alternative rather than treating this as robust ANOVA.

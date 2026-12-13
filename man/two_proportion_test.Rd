@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{two_proportion_test}
 \alias{two_proportion_test}
-\title{Two proportion test}
+\title{Test for a difference between independent proportions}
 \usage{
 two_proportion_test(
   successes1,
@@ -33,7 +33,7 @@ two_proportion_test(
 An \code{htest} with chi-square statistic, p-value, observed proportions and interval for their difference.
 }
 \description{
-Two proportion test
+Test for a difference between independent proportions
 }
 \details{
 Asymptotic two-proportion test for independent binomial groups. R warnings for small expected counts are retained.

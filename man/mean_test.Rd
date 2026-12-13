@@ -2,14 +2,14 @@
 % Please edit documentation in R/inference_extension.R
 \name{mean_test}
 \alias{mean_test}
-\title{Mean test}
+\title{One-sample t test for a mean}
 \usage{
 mean_test(x, mu = 0, alternative = "two.sided", conf = 0.95)
 }
 \arguments{
 \item{x}{Real numeric vector of finite observations.}
 
-\item{mu}{Hypothesized mean, location, or difference, as specified in Details.}
+\item{mu}{Hypothesised mean, location, or difference, as specified in Details.}
 
 \item{alternative}{Alternative hypothesis accepted by the delegated R test.}
 
@@ -19,7 +19,7 @@ mean_test(x, mu = 0, alternative = "two.sided", conf = 0.95)
 An \code{htest} with t statistic, degrees of freedom, p-value, sample mean and interval for the population mean.
 }
 \description{
-Mean test
+One-sample t test for a mean
 }
 \details{
 One-sample t test. Exact for independent normal observations with positive variance; otherwise approximate.

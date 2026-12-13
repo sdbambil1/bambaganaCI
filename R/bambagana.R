@@ -688,10 +688,9 @@
 # BEGIN BAMBAGANA COMPLETE FRIENDLY INTERFACE
 
 # Public interface: one exported definition and an explicit internal core.
-#' Simple Statistical Analysis Interface
+#' Run an analysis by task name
 #'
-#' Runs common statistical procedures using readable analysis names.
-#' All calculations are delegated to existing bambaganaCI functions.
+#' Run a statistical function by supplying its task name.
 #' @param task Character string identifying the analysis or its readable alias.
 #' @param ... Analysis-specific arguments forwarded to the selected function.
 #' For example, x and y supply data vectors and conf specifies the
@@ -703,10 +702,10 @@
 #' when display = TRUE and visibly when display = FALSE.
 #' The methods and help commands return an invisible character vector;
 #' the all functions command returns an invisible data frame of signatures.
-#' @details Readable analysis names include "confidence interval", "standard error",
-#' and "linear regression". The confidence interval alias selects a mean interval;
-#' it does not automatically choose a statistical method. Descriptive statistics,
-#' proportion units, and group comparisons are formatted for interactive use.
+#' @details Examples of task names are `"confidence interval"`,
+#' `"standard error"` and `"linear regression"`. The first always calls
+#' [mean_t_ci()]. Choose the task to suit the quantity of interest and the
+#' study design.
 #'
 #' Use bambagana("methods") or bambagana("help") for common analyses.
 #' For proportions, c(65, 100) represents 65 successes in 100 trials.
@@ -718,12 +717,10 @@
 #' bambagana_show() on the result to supply a separate threshold or omit
 #' a verdict.
 #'
-#' Use display = FALSE to suppress interface messages while retrieving results.
-#' Alternatively, `suppressMessages()` suppresses informational messages but
-#' retains warnings and errors. The dispatcher itself writes no standard
-#' output. Assign the return value if using `display = FALSE` in a script.
-#' Explicit printing, [bambagana_show()], and auto-printing a visible result
-#' at the R prompt are separate from the dispatcher messages.
+#' Use `display = FALSE` or `suppressMessages()` to omit the console summary.
+#' Warnings and errors remain visible. Assign the result in a script to avoid
+#' R printing it automatically. Explicit calls to `print()` or
+#' [bambagana_show()] still display the result.
 #' @examples
 #' x <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)
 #' y <- c(71, 79, 75, 82, 77, 85, 80, 74, 78, 81)

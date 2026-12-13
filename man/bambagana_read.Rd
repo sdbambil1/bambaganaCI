@@ -22,14 +22,13 @@ A tabular input object. No rows are omitted.
 Read tabular data
 }
 \details{
-CSV fields are retained as text until their roles are checked.
-A code matching an explicitly declared group, occasion or binary outcome
-label is kept as that label. If a participant ID is itself a missing-value
-code, change \code{na_strings} so the ID is not flagged as missing. Use
-different labels for actual missing values and observed categories.
-A completely blank record is ambiguous and rejected: remove a separator
-line, or write an explicit missing code such as \code{NA} for a one-column record.
-Blank fields inside otherwise nonempty records are still treated as missing.
+CSV fields remain text until the data check assigns column roles.
+A declared group, occasion or outcome label takes precedence over a
+missing-value code with the same spelling. Use a separate code for missing
+values if a participant ID matches a code in \code{na_strings}.
+Remove blank separator lines. To record a missing value in a one-column
+file, enter an explicit code such as \code{NA}. Blank fields in a row with
+other entries are treated as missing.
 }
 \examples{
 file <- tempfile(fileext = ".csv")

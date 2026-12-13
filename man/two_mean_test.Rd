@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{two_mean_test}
 \alias{two_mean_test}
-\title{Two mean test}
+\title{Two-sample t test for a mean difference}
 \usage{
 two_mean_test(
   x,
@@ -18,7 +18,7 @@ two_mean_test(
 
 \item{y}{Second real numeric vector; paired functions match observations by position.}
 
-\item{mu}{Hypothesized mean, location, or difference, as specified in Details.}
+\item{mu}{Hypothesised mean, location, or difference, as specified in Details.}
 
 \item{alternative}{Alternative hypothesis accepted by the delegated R test.}
 
@@ -30,7 +30,7 @@ two_mean_test(
 An \code{htest} (with a package display subclass) with the t statistic, p-value, group means and interval for their population mean difference.
 }
 \description{
-Two mean test
+Two-sample t test for a mean difference
 }
 \details{
 Tests whether mean(x) minus mean(y) equals \code{mu}. Observations

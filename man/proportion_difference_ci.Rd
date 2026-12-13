@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{proportion_difference_ci}
 \alias{proportion_difference_ci}
-\title{Proportion difference ci}
+\title{Confidence interval for a difference between independent proportions}
 \usage{
 proportion_difference_ci(
   successes1,
@@ -35,7 +35,7 @@ Columns include \code{estimate}, \code{lower}, \code{upper}, \code{conf}, \code{
 \code{assumptions}. \code{as.data.frame()} gives the stored numerical table.
 }
 \description{
-Proportion difference ci
+Confidence interval for a difference between independent proportions
 }
 \details{
 The default retains the asymptotic R interval with optional

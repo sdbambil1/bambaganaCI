@@ -38,13 +38,13 @@ coef returns a named numeric estimate; confint a one-row matrix;
 as.data.frame a one-row data frame; print invisibly returns x.
 }
 \description{
-Common extractors for bootstrap and standard t interval results.
+Extract estimates and limits from bootstrap and standard t intervals.
 }
 \details{
-confint extracts the stored interval. It rejects a different level;
-rerun the original function with conf set to that level. It never silently
-relabels an interval or generates fresh resamples. coef returns the sample
-mean, and as.data.frame returns one summary row without bootstrap replicates.
+\code{confint()} extracts the stored interval. For a different level,
+rerun the original calculation with the required value of \code{conf}.
+\code{coef()} returns the sample mean. \code{as.data.frame()} returns one row
+with the estimate and limits, without the bootstrap replicates.
 }
 \examples{
 set.seed(1998)

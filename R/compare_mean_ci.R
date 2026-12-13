@@ -2,10 +2,9 @@
 #'
 #' Compare percentile, basic, normal, BCa, and classical t intervals.
 #' Bootstrap methods use a common set of resamples.
-#' This function uses boot::boot() for all bootstrap methods, whereas
-#' bootstrap_mean_ci() preserves sample() resampling for non-BCa methods.
-#' Consequently, identical RNG seeds need not yield identical replicates
-#' between these two interfaces.
+#' This function uses `boot::boot()` for all bootstrap methods. Direct
+#' calls to [bootstrap_mean_ci()] use `sample()` for the non-BCa methods.
+#' The two functions may produce different resamples with the same seed.
 #'
 #' @param x Numeric vector of finite observations.
 #' @param B Number of bootstrap resamples.

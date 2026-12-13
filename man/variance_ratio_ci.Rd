@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{variance_ratio_ci}
 \alias{variance_ratio_ci}
-\title{Variance ratio ci}
+\title{Confidence interval for a ratio of variances}
 \usage{
 variance_ratio_ci(x, y, conf = 0.95)
 }
@@ -19,7 +19,7 @@ Columns include \code{estimate}, \code{lower}, \code{upper}, \code{conf}, \code{
 \code{assumptions}. \code{as.data.frame()} gives the stored numerical table.
 }
 \description{
-Variance ratio ci
+Confidence interval for a ratio of variances
 }
 \details{
 Variance(x) divided by variance(y); exact F inference under independent normal sampling.
