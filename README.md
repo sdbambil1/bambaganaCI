@@ -4,7 +4,7 @@ bambaganaCI gives students, educators and researchers one R interface for confid
 
 ## Quick install
 
-**Built archive.** Download the `.tar.gz` from the [v0.3.7 release](https://github.com/sdbambil1/bambaganaCI/releases/tag/v0.3.7) or from the [v0.3.8 check record](cran-comments.md#check-results) (unzip the Actions download first). In R, select that file:
+**Built archive.** Download [bambaganaCI_0.3.8.tar.gz](https://github.com/sdbambil1/bambaganaCI/releases/download/v0.3.8/bambaganaCI_0.3.8.tar.gz) from the [v0.3.8 release](https://github.com/sdbambil1/bambaganaCI/releases/tag/v0.3.8). In R, select that file:
 
 ```r
 install.packages(file.choose(), repos = NULL, type = "source")
@@ -12,11 +12,11 @@ install.packages(file.choose(), repos = NULL, type = "source")
 
 Install `boot` first if it is not already available. The built archive includes vignettes.
 
-**GitHub draft branch.** v0.3.8 is under review in [PR #4](https://github.com/sdbambil1/bambaganaCI/pull/4), is not on CRAN and requires R 4.2.2 or later. This installation omits the vignettes. Read them online under [Repository guide](#repository-guide).
+**GitHub source.** v0.3.8 requires R 4.2.2 or later and is not yet on CRAN. This installation omits the vignettes. Read them online under [Repository guide](#repository-guide).
 
 ```r
 if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
-remotes::install_github("sdbambil1/bambaganaCI", ref = "consolidated-inference", upgrade = "never")
+remotes::install_github("sdbambil1/bambaganaCI", ref = "v0.3.8", upgrade = "never")
 ```
 
 ## Quick start
