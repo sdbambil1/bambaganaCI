@@ -9,12 +9,12 @@
 \arguments{
 \item{x}{A bambagana_interval result.}
 
-\item{digits}{Significant digits for the displayed values, at least 1.}
+\item{digits}{Significant digits for the displayed values, from 1 to 22.}
 
 \item{...}{Additional arguments, reserved for generic compatibility.}
 }
 \value{
-x invisibly. No stored values are changed.
+The original interval, invisibly.
 }
 \description{
 Display a confidence interval

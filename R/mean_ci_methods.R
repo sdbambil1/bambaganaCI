@@ -1,6 +1,6 @@
 #' Extract and Display Mean Confidence Intervals
 #'
-#' Common extractors for bootstrap and standard t interval results.
+#' Extract estimates and limits from bootstrap and standard t intervals.
 #' @param object A result returned by bootstrap_mean_ci or mean_t_ci.
 #' @param x A result returned by mean_t_ci, or either result for as.data.frame.
 #' @param parm Either "mean" or the integer 1.
@@ -9,10 +9,10 @@
 #' @param optional Passed to data.frame.
 #' @param digits Number of significant digits in printed output.
 #' @param ... Additional arguments (currently unused).
-#' @details confint extracts the stored interval. It rejects a different level;
-#' rerun the original function with conf set to that level. It never silently
-#' relabels an interval or generates fresh resamples. coef returns the sample
-#' mean, and as.data.frame returns one summary row without bootstrap replicates.
+#' @details `confint()` extracts the stored interval. For a different level,
+#' rerun the original calculation with the required value of `conf`.
+#' `coef()` returns the sample mean. `as.data.frame()` returns one row
+#' with the estimate and limits, without the bootstrap replicates.
 #' @return coef returns a named numeric estimate; confint a one-row matrix;
 #' as.data.frame a one-row data frame; print invisibly returns x.
 #' @examples
@@ -59,27 +59,8 @@ as.data.frame.mean_ci <- function(x, row.names = NULL, optional = FALSE, ...) {
 
 print.mean_t_ci <- function(x, digits = 4L, ...) {
 
-  dots <- list(...)
-
-  details <- if (is.null(dots$details)) {
-    FALSE
-  } else {
-    dots$details
-  }
-
-  if (!is.logical(details) ||
-      length(details) != 1L ||
-      is.na(details)) {
-    stop("details must be TRUE or FALSE.")
-  }
-
-  if (!is.numeric(digits) ||
-      length(digits) != 1L ||
-      !is.finite(digits) ||
-      digits != floor(digits) ||
-      digits < 1L || digits > 15L) {
-    stop("digits must be a whole number between 1 and 15.")
-  }
+  details <- .bc_display_details(list(...)$details, null_default = TRUE)
+  .bc_display_digits(digits)
 
   bambagana_show(
     x,

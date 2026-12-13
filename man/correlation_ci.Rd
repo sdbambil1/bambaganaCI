@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{correlation_ci}
 \alias{correlation_ci}
-\title{Correlation ci}
+\title{Confidence interval for Pearson correlation}
 \usage{
 correlation_ci(x, y, conf = 0.95)
 }
@@ -14,17 +14,34 @@ correlation_ci(x, y, conf = 0.95)
 \item{conf}{Confidence level strictly between zero and one.}
 }
 \value{
-A bambagana_interval data frame with estimate, lower, upper, conf,
-method and assumptions. Printing is concise; as.data.frame returns the
-numerical table, coef extracts the estimate, and confint extracts stored
-endpoints without recalculation. median_ci also returns minimum_coverage.
+A one-row \code{bambagana_interval} table for Pearson correlation, using Fisher-z limits transformed back to the correlation scale.
+Columns include \code{estimate}, \code{lower}, \code{upper}, \code{conf}, \code{method} and
+\code{assumptions}. \code{as.data.frame()} gives the stored numerical table.
 }
 \description{
-Correlation ci
+Confidence interval for Pearson correlation
 }
 \details{
-Pearson correlation confidence interval delegated to R. No corresponding rank-correlation confidence interval is silently substituted.
+Approximate Fisher-z interval for Pearson correlation with
+independent bivariate normal pairs. It requires at least four pairs.
+Constant variables and correlations that reach +1 or -1 at numerical
+precision do not give an informative interval. A rank-correlation
+interval is not substituted.
 }
 \examples{
 correlation_ci(1:10, c(2, 4, 3, 6, 5, 8, 7, 10, 9, 12))
 }
+\seealso{
+Other confidence intervals: 
+\code{\link{mean_difference_ci}()},
+\code{\link{mean_t_ci}()},
+\code{\link{mean_z_ci}()},
+\code{\link{median_ci}()},
+\code{\link{paired_mean_ci}()},
+\code{\link{proportion_ci}()},
+\code{\link{proportion_difference_ci}()},
+\code{\link{sd_ci}()},
+\code{\link{variance_ci}()},
+\code{\link{variance_ratio_ci}()}
+}
+\concept{confidence intervals}

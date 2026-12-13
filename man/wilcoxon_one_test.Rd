@@ -2,28 +2,46 @@
 % Please edit documentation in R/inference_extension.R
 \name{wilcoxon_one_test}
 \alias{wilcoxon_one_test}
-\title{Wilcoxon one test}
+\title{One-sample Wilcoxon signed-rank test}
 \usage{
 wilcoxon_one_test(x, mu = 0, alternative = "two.sided", exact = NULL)
 }
 \arguments{
 \item{x}{Real numeric vector of finite observations.}
 
-\item{mu}{Hypothesized mean, location, or difference, as specified in Details.}
+\item{mu}{Hypothesised mean, location, or difference, as specified in Details.}
 
 \item{alternative}{Alternative hypothesis accepted by the delegated R test.}
 
 \item{exact}{NULL for R default, or logical requesting exact rank-test calculations where supported.}
 }
 \value{
-An htest object from R or an explicitly identified chi-square test.
+An \code{htest} with signed-rank statistic and p-value for one sample.
 }
 \description{
-Wilcoxon one test
+One-sample Wilcoxon signed-rank test
 }
 \details{
-Signed-rank test: independent observations and symmetry about the hypothesized location. It is not a general median test without symmetry.
+The signed-rank test assumes independent observations and a
+distribution symmetric about the location under the null hypothesis.
+Without symmetry, this is not a general test of the median.
 }
 \examples{
 wilcoxon_one_test(1:10, mu = 5)
 }
+\seealso{
+Other hypothesis tests: 
+\code{\link{chisq_independence_test}()},
+\code{\link{correlation_test}()},
+\code{\link{mean_test}()},
+\code{\link{paired_mean_test}()},
+\code{\link{proportion_test}()},
+\code{\link{sign_test}()},
+\code{\link{two_mean_test}()},
+\code{\link{two_proportion_test}()},
+\code{\link{variance_ratio_test}()},
+\code{\link{variance_test}()},
+\code{\link{wilcoxon_paired_test}()},
+\code{\link{wilcoxon_two_test}()}
+}
+\concept{hypothesis tests}

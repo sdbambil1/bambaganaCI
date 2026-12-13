@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{mean_se}
 \alias{mean_se}
-\title{Mean se}
+\title{Standard error of a sample mean}
 \usage{
 mean_se(x)
 }
@@ -10,10 +10,10 @@ mean_se(x)
 \item{x}{Real numeric vector of finite observations.}
 }
 \value{
-A numeric summary, interval table, matrix, or planning result as described in Details.
+A numeric scalar: the sample SD divided by the square root of the sample size.
 }
 \description{
-Mean se
+Standard error of a sample mean
 }
 \details{
 Estimated standard error of an independent sample mean. Finite population variance is assumed. This is not a robust estimator.
@@ -21,3 +21,11 @@ Estimated standard error of an independent sample mean. Finite population varian
 \examples{
 mean_se(1:10)
 }
+\seealso{
+Other descriptive statistics: 
+\code{\link{correlation_estimate}()},
+\code{\link{covariance_estimate}()},
+\code{\link{describe_numeric}()},
+\code{\link{mc_se}()}
+}
+\concept{descriptive statistics}

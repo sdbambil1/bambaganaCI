@@ -26,8 +26,20 @@ A data frame containing interval estimates and widths.
 \description{
 Compare percentile, basic, normal, BCa, and classical t intervals.
 Bootstrap methods use a common set of resamples.
-This function uses boot::boot() for all bootstrap methods, whereas
-bootstrap_mean_ci() preserves sample() resampling for non-BCa methods.
-Consequently, identical RNG seeds need not yield identical replicates
-between these two interfaces.
+This function uses \code{boot::boot()} for all bootstrap methods. Direct
+calls to \code{\link[=bootstrap_mean_ci]{bootstrap_mean_ci()}} use \code{sample()} for the non-BCa methods.
+The two functions may produce different resamples with the same seed.
 }
+\examples{
+scores <- c(2, 3, 4, 6, 8, 9, 11, 15)
+compare_mean_ci(scores, B = 499,
+                methods = c("percentile", "basic", "t"))
+}
+\seealso{
+Other planning and utilities: 
+\code{\link{ci_contains}()},
+\code{\link{ci_width}()},
+\code{\link{mean_power}()},
+\code{\link{sample_size_mean}()}
+}
+\concept{planning and utilities}

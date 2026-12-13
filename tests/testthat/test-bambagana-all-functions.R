@@ -11,7 +11,11 @@ testthat::test_that(
       c(
         "bambagana",
         "bambagana_show",
-        "bambagana_catalog"
+        "bambagana_catalog",
+        "bambagana_read",
+        "bambagana_check",
+        "bambagana_analyse",
+        "bambagana_sensitivity"
       )
     )
 
@@ -144,7 +148,7 @@ testthat::test_that(
 
     testthat::expect_equal(
       length(getNamespaceExports("bambaganaCI")),
-      43L
+      47L
     )
   }
 )

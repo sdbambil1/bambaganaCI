@@ -22,11 +22,25 @@ Calculates a two-sided t interval using scaled arithmetic.
 Exact coverage requires independent normal observations
 with a common positive variance. Outside this model, coverage is
 approximate and may be poor for small or heavy-tailed samples.
-Constant samples are rejected because studentization is undefined.
-Scaling protects variance calculations from overflow and underflow;
-unrepresentable results produce an error.
+The t interval requires positive sample variance.
+The calculation rescales the data to reduce the risk of overflow
+or underflow. It stops if the results cannot be represented accurately.
 }
 \examples{
 set.seed(1998)
 mean_t_ci(rnorm(30, mean = 2, sd = 1))
 }
+\seealso{
+Other confidence intervals: 
+\code{\link{correlation_ci}()},
+\code{\link{mean_difference_ci}()},
+\code{\link{mean_z_ci}()},
+\code{\link{median_ci}()},
+\code{\link{paired_mean_ci}()},
+\code{\link{proportion_ci}()},
+\code{\link{proportion_difference_ci}()},
+\code{\link{sd_ci}()},
+\code{\link{variance_ci}()},
+\code{\link{variance_ratio_ci}()}
+}
+\concept{confidence intervals}

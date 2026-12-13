@@ -2,7 +2,7 @@
 % Please edit documentation in R/bambagana_catalog.R
 \name{bambagana_catalog}
 \alias{bambagana_catalog}
-\title{Explore Available Statistical Methods}
+\title{Find a statistical method}
 \usage{
 bambagana_catalog(search = NULL)
 }
@@ -14,12 +14,11 @@ function names, categories, and descriptions.}
 A data frame containing function names, categories, and descriptions.
 }
 \description{
-Search statistical methods provided by bambaganaCI.
+List or search the statistical functions in bambaganaCI.
 }
 \details{
-The catalog helps users discover available functions.
-It does not establish whether a particular statistical method is
-appropriate for a study.
+The catalogue lists methods by task. Check the help page for the
+assumptions of the method you intend to use.
 }
 \examples{
 bambagana_catalog()

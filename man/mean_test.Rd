@@ -2,24 +2,24 @@
 % Please edit documentation in R/inference_extension.R
 \name{mean_test}
 \alias{mean_test}
-\title{Mean test}
+\title{One-sample t test for a mean}
 \usage{
 mean_test(x, mu = 0, alternative = "two.sided", conf = 0.95)
 }
 \arguments{
 \item{x}{Real numeric vector of finite observations.}
 
-\item{mu}{Hypothesized mean, location, or difference, as specified in Details.}
+\item{mu}{Hypothesised mean, location, or difference, as specified in Details.}
 
 \item{alternative}{Alternative hypothesis accepted by the delegated R test.}
 
 \item{conf}{Confidence level strictly between zero and one.}
 }
 \value{
-An htest object from R or an explicitly identified chi-square test.
+An \code{htest} with t statistic, degrees of freedom, p-value, sample mean and interval for the population mean.
 }
 \description{
-Mean test
+One-sample t test for a mean
 }
 \details{
 One-sample t test. Exact for independent normal observations with positive variance; otherwise approximate.
@@ -27,3 +27,19 @@ One-sample t test. Exact for independent normal observations with positive varia
 \examples{
 mean_test(1:10, mu = 5)
 }
+\seealso{
+Other hypothesis tests: 
+\code{\link{chisq_independence_test}()},
+\code{\link{correlation_test}()},
+\code{\link{paired_mean_test}()},
+\code{\link{proportion_test}()},
+\code{\link{sign_test}()},
+\code{\link{two_mean_test}()},
+\code{\link{two_proportion_test}()},
+\code{\link{variance_ratio_test}()},
+\code{\link{variance_test}()},
+\code{\link{wilcoxon_one_test}()},
+\code{\link{wilcoxon_paired_test}()},
+\code{\link{wilcoxon_two_test}()}
+}
+\concept{hypothesis tests}

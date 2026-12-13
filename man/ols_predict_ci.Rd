@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{ols_predict_ci}
 \alias{ols_predict_ci}
-\title{Ols predict ci}
+\title{Confidence and prediction intervals for a linear model}
 \usage{
 ols_predict_ci(
   model,
@@ -21,14 +21,26 @@ ols_predict_ci(
 \item{interval}{Mean-response confidence interval or future-observation prediction interval.}
 }
 \value{
-A numeric summary, interval table, matrix, or planning result as described in Details.
+A matrix with fitted value and lower and upper limits for each row of \code{newdata}.
 }
 \description{
-Ols predict ci
+Confidence and prediction intervals for a linear model
 }
 \details{
-Confidence intervals estimate the mean response; prediction intervals concern one future observation. Both use the classical linear-model assumptions. Prediction additionally assumes future errors have the fitted model variance.
+A confidence interval estimates the mean response; a prediction
+interval concerns one future observation under the same error variance.
+Both require positive, representable residual variance, and the predictor
+variables must be columns in \code{newdata}. Transformations in the fitted
+formula are applied to those columns.
 }
 \examples{
 ols_predict_ci(ols_fit(mpg ~ wt, mtcars), data.frame(wt = c(2, 3)))
 }
+\seealso{
+Other regression and ANOVA: 
+\code{\link{anova_oneway}()},
+\code{\link{anova_tukey}()},
+\code{\link{ols_coef_ci}()},
+\code{\link{ols_fit}()}
+}
+\concept{regression and ANOVA}

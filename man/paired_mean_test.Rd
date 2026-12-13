@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{paired_mean_test}
 \alias{paired_mean_test}
-\title{Paired mean test}
+\title{Paired t test for a mean difference}
 \usage{
 paired_mean_test(x, y, mu = 0, alternative = "two.sided", conf = 0.95)
 }
@@ -11,17 +11,17 @@ paired_mean_test(x, y, mu = 0, alternative = "two.sided", conf = 0.95)
 
 \item{y}{Second real numeric vector; paired functions match observations by position.}
 
-\item{mu}{Hypothesized mean, location, or difference, as specified in Details.}
+\item{mu}{Hypothesised mean, location, or difference, as specified in Details.}
 
 \item{alternative}{Alternative hypothesis accepted by the delegated R test.}
 
 \item{conf}{Confidence level strictly between zero and one.}
 }
 \value{
-An htest object from R or an explicitly identified chi-square test.
+An \code{htest} with t statistic, p-value, estimated mean paired difference and its interval.
 }
 \description{
-Paired mean test
+Paired t test for a mean difference
 }
 \details{
 Paired t test of mean(x - y). Exact for independent normally distributed pair differences.
@@ -29,3 +29,19 @@ Paired t test of mean(x - y). Exact for independent normally distributed pair di
 \examples{
 paired_mean_test(1:10, c(2, 4, 3, 6, 5, 8, 7, 10, 9, 12))
 }
+\seealso{
+Other hypothesis tests: 
+\code{\link{chisq_independence_test}()},
+\code{\link{correlation_test}()},
+\code{\link{mean_test}()},
+\code{\link{proportion_test}()},
+\code{\link{sign_test}()},
+\code{\link{two_mean_test}()},
+\code{\link{two_proportion_test}()},
+\code{\link{variance_ratio_test}()},
+\code{\link{variance_test}()},
+\code{\link{wilcoxon_one_test}()},
+\code{\link{wilcoxon_paired_test}()},
+\code{\link{wilcoxon_two_test}()}
+}
+\concept{hypothesis tests}

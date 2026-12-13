@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{proportion_difference_ci}
 \alias{proportion_difference_ci}
-\title{Proportion difference ci}
+\title{Confidence interval for a difference between independent proportions}
 \usage{
 proportion_difference_ci(
   successes1,
@@ -10,7 +10,8 @@ proportion_difference_ci(
   successes2,
   trials2,
   conf = 0.95,
-  correct = TRUE
+  correct = TRUE,
+  method = c("legacy", "newcombe")
 )
 }
 \arguments{
@@ -25,19 +26,39 @@ proportion_difference_ci(
 \item{conf}{Confidence level strictly between zero and one.}
 
 \item{correct}{Logical; request continuity correction where applicable.}
+
+\item{method}{Interval method: legacy R or Newcombe's score method.}
 }
 \value{
-A bambagana_interval data frame with estimate, lower, upper, conf,
-method and assumptions. Printing is concise; as.data.frame returns the
-numerical table, coef extracts the estimate, and confint extracts stored
-endpoints without recalculation. median_ci also returns minimum_coverage.
+A one-row \code{bambagana_interval} table for the first success probability minus the second, on the proportion scale.
+Columns include \code{estimate}, \code{lower}, \code{upper}, \code{conf}, \code{method} and
+\code{assumptions}. \code{as.data.frame()} gives the stored numerical table.
 }
 \description{
-Proportion difference ci
+Confidence interval for a difference between independent proportions
 }
 \details{
-Returns the asymptotic two-proportion interval provided by R, with optional continuity correction. Do not describe this difference interval as an exact or Wilson single-proportion interval.
+The default retains the asymptotic R interval with optional
+continuity correction. It requires at least one pooled event and one pooled
+non-event. The Newcombe alternative combines two uncorrected Wilson score
+intervals, including at these boundaries, but is not exact. Both methods
+assume independent binomial groups. Only the legacy method uses continuity
+correction.
 }
 \examples{
 proportion_difference_ci(40, 100, 25, 100)
 }
+\seealso{
+Other confidence intervals: 
+\code{\link{correlation_ci}()},
+\code{\link{mean_difference_ci}()},
+\code{\link{mean_t_ci}()},
+\code{\link{mean_z_ci}()},
+\code{\link{median_ci}()},
+\code{\link{paired_mean_ci}()},
+\code{\link{proportion_ci}()},
+\code{\link{sd_ci}()},
+\code{\link{variance_ci}()},
+\code{\link{variance_ratio_ci}()}
+}
+\concept{confidence intervals}

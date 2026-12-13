@@ -2,36 +2,44 @@
 % Please edit documentation in R/bambagana_show.R
 \name{bambagana_show}
 \alias{bambagana_show}
-\title{Display a bambaganaCI Statistical Result}
+\title{Display a statistical result}
 \usage{
-bambagana_show(result, details = FALSE, digits = 4L, title = NULL)
+bambagana_show(
+  result,
+  details = FALSE,
+  digits = 4L,
+  title = NULL,
+  alpha = NULL
+)
 }
 \arguments{
 \item{result}{A statistical result object.}
 
 \item{details}{Logical. Show the original technical output.}
 
-\item{digits}{Number of significant digits, from 1 to 15.}
+\item{digits}{Number of significant digits, from 1 to 22.}
 
 \item{title}{Optional character heading.}
+
+\item{alpha}{Optional significance threshold. NULL omits the test verdict.}
 }
 \value{
 The original result, returned invisibly.
 }
 \description{
-Provides a consistent console display of statistical results
-without modifying the underlying object.
+Print a result without changing its stored values. Use \code{capture.output()}
+to collect this display as text. \code{\link[=bambagana]{bambagana()}} emits its summaries as
+messages that can be suppressed.
 }
 \details{
 Supports confidence intervals, hypothesis tests, linear models,
-analysis of variance, numeric estimates, and the method catalog.
+analysis of variance, numeric estimates and the method catalogue.
 
 Standard R print methods are not overwritten. Statistical calculations
 and original result structures are unchanged.
 
-The display conclusion for hypothesis tests uses a fixed 5 percent
-significance level. This is a presentation convention, not an
-additional statistical calculation.
+Set \code{alpha} to give a test conclusion at that significance level. Omit it
+to display the p-value without a decision. The test is not recalculated.
 }
 \examples{
 x <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)

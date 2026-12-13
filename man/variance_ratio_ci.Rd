@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{variance_ratio_ci}
 \alias{variance_ratio_ci}
-\title{Variance ratio ci}
+\title{Confidence interval for a ratio of variances}
 \usage{
 variance_ratio_ci(x, y, conf = 0.95)
 }
@@ -14,13 +14,12 @@ variance_ratio_ci(x, y, conf = 0.95)
 \item{conf}{Confidence level strictly between zero and one.}
 }
 \value{
-A bambagana_interval data frame with estimate, lower, upper, conf,
-method and assumptions. Printing is concise; as.data.frame returns the
-numerical table, coef extracts the estimate, and confint extracts stored
-endpoints without recalculation. median_ci also returns minimum_coverage.
+A one-row \code{bambagana_interval} table for variance(x) divided by variance(y).
+Columns include \code{estimate}, \code{lower}, \code{upper}, \code{conf}, \code{method} and
+\code{assumptions}. \code{as.data.frame()} gives the stored numerical table.
 }
 \description{
-Variance ratio ci
+Confidence interval for a ratio of variances
 }
 \details{
 Variance(x) divided by variance(y); exact F inference under independent normal sampling.
@@ -28,3 +27,17 @@ Variance(x) divided by variance(y); exact F inference under independent normal s
 \examples{
 variance_ratio_ci(1:10, 3:14)
 }
+\seealso{
+Other confidence intervals: 
+\code{\link{correlation_ci}()},
+\code{\link{mean_difference_ci}()},
+\code{\link{mean_t_ci}()},
+\code{\link{mean_z_ci}()},
+\code{\link{median_ci}()},
+\code{\link{paired_mean_ci}()},
+\code{\link{proportion_ci}()},
+\code{\link{proportion_difference_ci}()},
+\code{\link{sd_ci}()},
+\code{\link{variance_ci}()}
+}
+\concept{confidence intervals}

@@ -16,7 +16,7 @@
 \item{...}{Additional arguments, reserved for generic compatibility.}
 }
 \value{
-A matrix with lower and upper columns. This does not rerun the analysis.
+A matrix with the stored lower and upper limits.
 }
 \description{
 Extract stored confidence limits

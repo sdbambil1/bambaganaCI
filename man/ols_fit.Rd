@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{ols_fit}
 \alias{ols_fit}
-\title{Ols fit}
+\title{Fit an ordinary least-squares model}
 \usage{
 ols_fit(formula, data)
 }
@@ -12,14 +12,27 @@ ols_fit(formula, data)
 \item{data}{Data frame containing model variables.}
 }
 \value{
-A fitted R model.
+A full-rank \code{lm} object, including the saved design matrix and response.
 }
 \description{
-Ols fit
+Fit an ordinary least-squares model
 }
 \details{
-Fits a full-rank ordinary least-squares model using R. Missing data, multivariate responses, rank deficiency, and no residual degrees of freedom are rejected. Classical inference requires an appropriate linear mean model, independent errors, and constant positive variance; normality gives exact finite-sample t/F inference.
+Fits a full-rank ordinary least-squares model. All response and
+predictor variables must be columns of \code{data}; transformations such as
+\code{log(x)} and \code{I(x^2)} are allowed. Missing values, multivariate responses,
+rank deficiency and no residual degrees of freedom are rejected. Classical
+inference needs a correctly specified linear mean, independent errors and
+constant positive variance. Normal errors give exact finite-sample inference.
 }
 \examples{
 ols_fit(mpg ~ wt, mtcars)
 }
+\seealso{
+Other regression and ANOVA: 
+\code{\link{anova_oneway}()},
+\code{\link{anova_tukey}()},
+\code{\link{ols_coef_ci}()},
+\code{\link{ols_predict_ci}()}
+}
+\concept{regression and ANOVA}

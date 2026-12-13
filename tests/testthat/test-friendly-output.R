@@ -33,5 +33,5 @@ test_that('difference direction and percentage points are explicit', {
   expect_equal(v$estimate,sd(1:10))
 })
 test_that('the installed API stays at forty functions', {
-  expect_length(getNamespaceExports('bambaganaCI'), 43L)
+  expect_length(getNamespaceExports('bambaganaCI'), 47L)
 })

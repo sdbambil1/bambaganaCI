@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{describe_numeric}
 \alias{describe_numeric}
-\title{Describe numeric}
+\title{Summarise a numeric sample}
 \usage{
 describe_numeric(x)
 }
@@ -10,10 +10,10 @@ describe_numeric(x)
 \item{x}{Real numeric vector of finite observations.}
 }
 \value{
-A numeric summary, interval table, matrix, or planning result as described in Details.
+A one-row data frame with sample size, mean, median, SD, variance, extrema and quartiles.
 }
 \description{
-Describe numeric
+Summarise a numeric sample
 }
 \details{
 Finite real observations; sample variance uses denominator n - 1. Missing values are rejected.
@@ -21,3 +21,11 @@ Finite real observations; sample variance uses denominator n - 1. Missing values
 \examples{
 describe_numeric(1:10)
 }
+\seealso{
+Other descriptive statistics: 
+\code{\link{correlation_estimate}()},
+\code{\link{covariance_estimate}()},
+\code{\link{mc_se}()},
+\code{\link{mean_se}()}
+}
+\concept{descriptive statistics}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{mean_difference_ci}
 \alias{mean_difference_ci}
-\title{Mean difference ci}
+\title{Confidence interval for a difference between independent means}
 \usage{
 mean_difference_ci(x, y, conf = 0.95, var_equal = FALSE)
 }
@@ -16,17 +16,34 @@ mean_difference_ci(x, y, conf = 0.95, var_equal = FALSE)
 \item{var_equal}{Logical; assume equal variances for pooled t inference.}
 }
 \value{
-A bambagana_interval data frame with estimate, lower, upper, conf,
-method and assumptions. Printing is concise; as.data.frame returns the
-numerical table, coef extracts the estimate, and confint extracts stored
-endpoints without recalculation. median_ci also returns minimum_coverage.
+A one-row \code{bambagana_interval} table for mean(x) minus mean(y), with both group sizes in its display context.
+Columns include \code{estimate}, \code{lower}, \code{upper}, \code{conf}, \code{method} and
+\code{assumptions}. \code{as.data.frame()} gives the stored numerical table.
 }
 \description{
-Mean difference ci
+Confidence interval for a difference between independent means
 }
 \details{
-Difference is mean(x) minus mean(y). Welch is the default; pooled inference requires equal variances.
+Estimates mean(x) minus mean(y) from independent groups, with
+independent observations within each group. The default Welch interval uses
+approximate degrees of freedom and does not assume equal variances. With
+small groups, strong skew or outliers can make either t interval unreliable.
+Pooled t inference is exact under normal sampling with equal positive variances.
 }
 \examples{
 mean_difference_ci(1:10, 3:14)
 }
+\seealso{
+Other confidence intervals: 
+\code{\link{correlation_ci}()},
+\code{\link{mean_t_ci}()},
+\code{\link{mean_z_ci}()},
+\code{\link{median_ci}()},
+\code{\link{paired_mean_ci}()},
+\code{\link{proportion_ci}()},
+\code{\link{proportion_difference_ci}()},
+\code{\link{sd_ci}()},
+\code{\link{variance_ci}()},
+\code{\link{variance_ratio_ci}()}
+}
+\concept{confidence intervals}

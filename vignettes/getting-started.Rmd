@@ -10,16 +10,12 @@ vignette: >
 
 ## What bambaganaCI adds
 
-Standard R functions and established packages already implement many of the
-statistical methods used here. bambaganaCI groups common inference tasks behind
-readable analysis names and a searchable catalog. This reduces the need to
-remember separate function names while preserving direct access to the original
-statistical functions and their results. It does not propose new estimators or
-automatically determine which method is appropriate for a dataset.
+bambaganaCI groups established statistical methods in a searchable catalogue.
+Call the function directly or use its task name in `bambagana()`. The package
+leaves the choice of method to the user.
 
-For example, the readable command below delegates the calculation to the
-package's existing mean interval function. The direct call remains available
-and both results can be used programmatically.
+The two calls below calculate the same mean interval. Both return a result
+that can be used in R code.
 
 ```{r unified-interface-example}
 library(bambaganaCI)
@@ -31,17 +27,14 @@ coef(via_interface)
 coef(via_function)
 ```
 
-The interface simplifies access, not the underlying inferential assumptions.
-In particular, `"confidence interval"` here refers to a population mean, not
-an automatic interval for any possible parameter.
+The task name `"confidence interval"` calls `mean_t_ci()`. Check the assumptions
+for a one-sample t interval before using it.
 
 ## Start with your question
 
-The package provides 40 statistical functions and a searchable method catalog.
-Choose a statistical procedure based on the quantity you want to estimate
-and your study design. A sample mean, a proportion, and a
-median answer different questions. A paired comparison needs matched observations.
-The package does not automatically select a valid method for your data.
+Choose from 40 statistical functions according to the quantity of interest
+and the study design. For a paired comparison, match the observations from
+the same participant or unit.
 
 | Your question | Function |
 |---|---|
@@ -57,10 +50,8 @@ The package does not automatically select a valid method for your data.
 
 ## Find a statistical method
 
-Use `bambagana_catalog()` to explore available methods.
-Search by a statistical topic, function name, or description.
-The catalog helps locate functions; it does not select
-a statistically valid method for a particular dataset.
+Search the catalogue with `bambagana_catalog()`. You can enter a topic,
+function name or a word from its description.
 
 ```{r}
 library(bambaganaCI)
@@ -77,8 +68,8 @@ the arguments, assumptions, and returned results.
 
 ## Load the package and describe your data
 
-Replace these illustrative scores with your own independent observations.
-No packages are installed by this vignette.
+Replace the example scores with your observations. The example assumes
+independent observations.
 
 ```{r}
 set.seed(1998)
@@ -86,9 +77,13 @@ scores <- c(8, 10, 12, 9, 15, 11, 13, 10, 14, 12)
 describe_numeric(scores)
 ```
 
-The mean summarizes the ordinary average; the standard deviation describes
-variation between observations. The standard error of the mean describes
-uncertainty in the estimated mean. These are different quantities.
+If the scores are in a data frame or tibble named `data`, use
+`data[["score"]]` to extract the column as a vector. `data["score"]`
+keeps it as a one-column table instead.
+
+The mean is the average of the scores. Their standard deviation measures
+variation between observations. The standard error measures sampling
+uncertainty in the estimated mean.
 
 ```{r}
 mean_se(scores)
@@ -131,9 +126,8 @@ confint(p)
 as.data.frame(p)
 ```
 
-The table is suitable for saving or combining. `confint()` only extracts existing
-limits. To change the level, recalculate with `conf = 0.90`; relabeling an existing
-95% interval as 90% would be incorrect.
+Save or combine the table as needed. `confint()` extracts the stored limits.
+For a 90% interval, rerun the calculation with `conf = 0.90`.
 
 ```{r}
 proportion_ci(40, 100, conf = 0.90)
@@ -141,7 +135,7 @@ proportion_ci(40, 100, conf = 0.90)
 
 ## Compare two independent groups
 
-These illustrative measurements represent separate, independent groups.
+The example uses two independent groups.
 
 ```{r}
 group1 <- c(8, 10, 12, 9, 15, 11, 13, 10, 14, 12)
@@ -172,6 +166,24 @@ equals 10; the alternative states that it differs from 10.
 mean_test(scores, mu = 10)
 ```
 
+Use the stored values for reports to avoid copying rounded numbers from the
+console. Report the estimate and interval together. Test results have named
+fields. Methods that do not calculate an estimate or interval omit that field.
+
+```{r reporting-objects}
+interval_result <- mean_t_ci(scores)
+coef(interval_result)
+confint(interval_result)
+as.data.frame(interval_result)
+
+test_result <- mean_test(scores, mu = 10)
+data.frame(statistic = unname(test_result$statistic),
+           p_value = test_result$p.value,
+           estimate = unname(test_result$estimate),
+           lower = test_result$conf.int[1L],
+           upper = test_result$conf.int[2L])
+```
+
 The p-value measures how unusual the observed test statistic
 would be, under the null hypothesis and the test assumptions.
 It is not the probability that the null hypothesis is true.
@@ -198,8 +210,8 @@ Pairing must follow the data collection design.
 
 ## Fit a linear model
 
-R's built-in `mtcars` data provide an executable illustration. The example does
-not establish causal effects or demonstrate that the model assumptions hold.
+The example fits a linear model to R's `mtcars` data. The fit alone cannot
+establish causal effects or verify the model assumptions.
 
 ```{r}
 model <- ols_fit(mpg ~ wt + hp, data = mtcars)
@@ -220,8 +232,8 @@ sample_size_mean(delta = 0.5, sd = 1, power = 0.8)
 ```
 
 This plans a one-sample t test to detect a difference of 0.5 units under a
-normal-model SD of 1. It rounds the sample size up and reports achieved model-based
-power. For `type = "two.sample"`, the returned size is **per group**, with equal
+normal-model SD of 1. The result reports the required whole-number sample size and the power
+under the planning model. For `type = "two.sample"`, the returned size is **per group**, with equal
 sizes and variances assumed. For `type = "paired"`, `sd` is the SD of pair differences.
 
 ## Find all functions and help
@@ -244,8 +256,7 @@ Read warnings: a function returning an interval is not proof of reliable coverag
 
 ## Running an analysis with `bambagana()`
 
-The `bambagana()` interface is designed for common analyses
-without requiring users to memorize individual function names.
+Use `bambagana()` to run common analyses by task name.
 
 ```{r bambagana-simple-input-guide}
 library(bambaganaCI)
@@ -265,7 +276,7 @@ bambagana("proportion", c(65, 100))
 bambagana("compare proportions", c(65, 100), c(45, 100))
 ```
 
-The same function can compare means or evaluate paired data:
+Use these commands to compare independent means or analyse matched pairs:
 
 ```{r bambagana-group-examples}
 group_A <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)
@@ -275,7 +286,7 @@ bambagana("compare means", group_A, group_B)
 bambagana("test two means", group_A, group_B)
 ```
 
-The statistical result can be saved and reused:
+Assign the result to use it in further calculations:
 
 ```{r bambagana-result-access}
 result <- bambagana("mean", scores, display = FALSE)
@@ -285,8 +296,8 @@ result$lower
 result$upper
 ```
 
-By default, `bambagana()` displays the analysis in the console.
-Set `display = FALSE` to retrieve the result without displaying it.
+By default, `bambagana()` shows a summary in the console. Set
+`display = FALSE` to omit the summary. Warnings and errors remain visible.
 
 For additional analyses and examples, run:
 
@@ -294,8 +305,7 @@ For additional analyses and examples, run:
 bambagana("methods")
 ```
 
-Individual functions remain available for direct statistical work.
-The simplified interface does not change their computations.
+A direct call to the underlying function gives the same calculation.
 
 
 ### Descriptive statistics and interpretation
@@ -304,7 +314,10 @@ The simplified interface does not change their computations.
 bambagana("describe", scores)
 ```
 
-The output is formatted for reading while the underlying data-frame result remains available for further analysis. Proportion intervals preserve their percentage units, and two-sample tests distinguish sample differences from population-level evidence.
+Descriptive statistics are returned as a data frame. The console shows
+proportions as percentages and differences between proportions in percentage
+points. The two-sample test reports the observed difference separately from
+the test conclusion about the population means.
 
 <!-- END BAMBAGANA SIMPLE INPUT GUIDE -->
 
@@ -312,12 +325,13 @@ The output is formatted for reading while the underlying data-frame result remai
 
 ## Accessing the complete statistical library
 
-The simplified interface supports all exported statistical functions through readable command names.
+All 40 statistical functions can be called by task name.
 
 ```{r full-bambagana-catalog}
 functions <- bambagana("all functions", display = FALSE)
 head(functions)
 ```
 
-The table provides command names and corresponding function signatures. Results retain their original statistical structure.
+The table lists each command and its function arguments. Each command returns
+the result of the underlying function.
 

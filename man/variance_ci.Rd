@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{variance_ci}
 \alias{variance_ci}
-\title{Variance ci}
+\title{Confidence interval for a population variance}
 \usage{
 variance_ci(x, conf = 0.95)
 }
@@ -12,13 +12,12 @@ variance_ci(x, conf = 0.95)
 \item{conf}{Confidence level strictly between zero and one.}
 }
 \value{
-A bambagana_interval data frame with estimate, lower, upper, conf,
-method and assumptions. Printing is concise; as.data.frame returns the
-numerical table, coef extracts the estimate, and confint extracts stored
-endpoints without recalculation. median_ci also returns minimum_coverage.
+A one-row \code{bambagana_interval} table for the population variance, in squared measurement units.
+Columns include \code{estimate}, \code{lower}, \code{upper}, \code{conf}, \code{method} and
+\code{assumptions}. \code{as.data.frame()} gives the stored numerical table.
 }
 \description{
-Variance ci
+Confidence interval for a population variance
 }
 \details{
 Chi-square variance interval relies on normality, and can be sensitive to departures from normality.
@@ -26,3 +25,17 @@ Chi-square variance interval relies on normality, and can be sensitive to depart
 \examples{
 variance_ci(1:10)
 }
+\seealso{
+Other confidence intervals: 
+\code{\link{correlation_ci}()},
+\code{\link{mean_difference_ci}()},
+\code{\link{mean_t_ci}()},
+\code{\link{mean_z_ci}()},
+\code{\link{median_ci}()},
+\code{\link{paired_mean_ci}()},
+\code{\link{proportion_ci}()},
+\code{\link{proportion_difference_ci}()},
+\code{\link{sd_ci}()},
+\code{\link{variance_ratio_ci}()}
+}
+\concept{confidence intervals}

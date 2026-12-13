@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{variance_ratio_test}
 \alias{variance_ratio_test}
-\title{Variance ratio test}
+\title{F test for a ratio of variances}
 \usage{
 variance_ratio_test(x, y, ratio = 1, alternative = "two.sided", conf = 0.95)
 }
@@ -18,10 +18,10 @@ variance_ratio_test(x, y, ratio = 1, alternative = "two.sided", conf = 0.95)
 \item{conf}{Confidence level strictly between zero and one.}
 }
 \value{
-An htest object from R or an explicitly identified chi-square test.
+An \code{htest} with F statistic, both degrees of freedom, p-value, estimated variance ratio and its interval.
 }
 \description{
-Variance ratio test
+F test for a ratio of variances
 }
 \details{
 Exact F test for a variance ratio under independent normal groups with positive variances.
@@ -29,3 +29,19 @@ Exact F test for a variance ratio under independent normal groups with positive 
 \examples{
 variance_ratio_test(1:10, 3:14)
 }
+\seealso{
+Other hypothesis tests: 
+\code{\link{chisq_independence_test}()},
+\code{\link{correlation_test}()},
+\code{\link{mean_test}()},
+\code{\link{paired_mean_test}()},
+\code{\link{proportion_test}()},
+\code{\link{sign_test}()},
+\code{\link{two_mean_test}()},
+\code{\link{two_proportion_test}()},
+\code{\link{variance_test}()},
+\code{\link{wilcoxon_one_test}()},
+\code{\link{wilcoxon_paired_test}()},
+\code{\link{wilcoxon_two_test}()}
+}
+\concept{hypothesis tests}

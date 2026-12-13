@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{sample_size_mean}
 \alias{sample_size_mean}
-\title{Sample size mean}
+\title{Sample size for a t test of a mean or mean difference}
 \usage{
 sample_size_mean(
   delta,
@@ -24,17 +24,29 @@ sample_size_mean(
 
 \item{type}{One-sample, two-sample, or paired t-test design.}
 
-\item{alternative}{Alternative hypothesis accepted by the delegated R test.}
+\item{alternative}{Either \code{two.sided} or \code{one.sided} for power planning.}
 }
 \value{
-A numeric summary, interval table, matrix, or planning result as described in Details.
+A one-row data frame with the minimum \code{n}, target and achieved power, and the planning inputs.
 }
 \description{
-Sample size mean
+Sample size for a t test of a mean or mean difference
 }
 \details{
-Rounds the R t-test sample-size solution up to a whole number and recomputes achieved power. Two-sample n is per group; paired sd describes pair differences. This is model-based planning, not a guarantee under arbitrary data distributions.
+Finds the smallest whole number (at least two) whose
+model-based t-test power attains the target. Two-sample sizes are per group;
+for paired designs, \code{sd} describes within-pair differences. Use a positive
+effect magnitude, in the planned rejection direction for a one-sided test.
+These calculations do not guarantee power under arbitrary distributions.
 }
 \examples{
 sample_size_mean(delta = 0.5)
 }
+\seealso{
+Other planning and utilities: 
+\code{\link{ci_contains}()},
+\code{\link{ci_width}()},
+\code{\link{compare_mean_ci}()},
+\code{\link{mean_power}()}
+}
+\concept{planning and utilities}

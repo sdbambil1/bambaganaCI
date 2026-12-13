@@ -1,22 +1,43 @@
+# Shared validation for display only; numerical objects are never rounded.
+.bc_display_digits <- function(digits) {
+  if (!is.numeric(digits) || is.complex(digits) || length(digits) != 1L ||
+      !is.finite(digits) || digits != floor(digits) || digits < 1L || digits > 22L)
+    stop("digits must be a whole number between 1 and 22.", call. = FALSE)
+}
 
-#' Display a bambaganaCI Statistical Result
+.bc_display_details <- function(details, null_default = FALSE) {
+  if (is.null(details) && null_default) return(FALSE)
+  if (!is.logical(details) || length(details) != 1L || is.na(details))
+    stop("details must be TRUE or FALSE.", call. = FALSE)
+  details
+}
+
+# Private interactive renderer. The dispatcher captures this output before
+# using it as a message.
+.bc_show_table <- function(x) {
+  print(x, row.names = FALSE, right = FALSE)
+  invisible(x)
+}
+
+#' Display a statistical result
 #'
-#' Provides a consistent console display of statistical results
-#' without modifying the underlying object.
+#' Print a result without changing its stored values. Use `capture.output()`
+#' to collect this display as text. [bambagana()] emits its summaries as
+#' messages that can be suppressed.
 #' @param result A statistical result object.
 #' @param details Logical. Show the original technical output.
-#' @param digits Number of significant digits, from 1 to 15.
+#' @param digits Number of significant digits, from 1 to 22.
 #' @param title Optional character heading.
+#' @param alpha Optional significance threshold. NULL omits the test verdict.
 #' @return The original result, returned invisibly.
 #' @details Supports confidence intervals, hypothesis tests, linear models,
-#' analysis of variance, numeric estimates, and the method catalog.
+#' analysis of variance, numeric estimates and the method catalogue.
 #'
 #' Standard R print methods are not overwritten. Statistical calculations
 #' and original result structures are unchanged.
 #'
-#' The display conclusion for hypothesis tests uses a fixed 5 percent
-#' significance level. This is a presentation convention, not an
-#' additional statistical calculation.
+#' Set `alpha` to give a test conclusion at that significance level. Omit it
+#' to display the p-value without a decision. The test is not recalculated.
 #' @examples
 #' x <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)
 #' result <- mean_t_ci(x)
@@ -24,18 +45,13 @@
 #' bambagana_show(result, details = TRUE)
 #' @export
 bambagana_show <- function(result, details = FALSE,
-                           digits = 4L, title = NULL) {
+                           digits = 4L, title = NULL, alpha = NULL) {
 
-  if (!is.logical(details) || length(details) != 1L ||
-      is.na(details)) {
-    stop("details must be TRUE or FALSE.")
-  }
+  if (!is.null(alpha)) .bc_scalar(alpha, "alpha", probability = TRUE)
+  level_text <- if (!is.null(alpha)) paste0(format(100 * alpha, trim = TRUE), "%")
 
-  if (!is.numeric(digits) || length(digits) != 1L ||
-      !is.finite(digits) || digits != floor(digits) ||
-      digits < 1L || digits > 15L) {
-    stop("digits must be a whole number between 1 and 15.")
-  }
+  .bc_display_details(details)
+  .bc_display_digits(digits)
 
   if (!is.null(title) &&
       (!is.character(title) || length(title) != 1L ||
@@ -72,6 +88,11 @@ bambagana_show <- function(result, details = FALSE,
     cat(strrep("-", nchar(label)), "\n", sep = "")
   }
 
+  if (inherits(result, "bambagana_interval")) {
+    if (!is.null(title)) heading(title)
+    return(invisible(print.bambagana_interval(result, digits)))
+  }
+
   if (is.null(title)) {
     title <- if (inherits(result, "aov")) {
       "One-way ANOVA"
@@ -81,12 +102,11 @@ bambagana_show <- function(result, details = FALSE,
       result$method
     } else if (inherits(result, "bootmean_ci")) {
       "Bootstrap confidence interval"
-    } else if (inherits(result, "mean_ci") ||
-               inherits(result, "bambagana_interval")) {
+    } else if (inherits(result, "mean_ci")) {
       "Confidence interval"
     } else if (is.data.frame(result) &&
                "function_name" %in% names(result)) {
-      "Statistical method catalog"
+      "Statistical method catalogue"
     } else {
       "Statistical result"
     }
@@ -101,9 +121,9 @@ bambagana_show <- function(result, details = FALSE,
       print(summary(result))
     } else if (
       inherits(result, "bambagana_comparison_test") ||
-      inherits(result, "bambagana_comparison_ci")
+      inherits(result, "mean_ci")
     ) {
-      print(result, details = TRUE)
+      print(result, digits = digits, details = TRUE)
     } else {
       print(result)
     }
@@ -139,7 +159,7 @@ bambagana_show <- function(result, details = FALSE,
       check.names = FALSE
     )
 
-    print(values, row.names = FALSE, right = FALSE)
+    .bc_show_table(values)
 
     p <- tab[["Pr(>F)"]][1L]
 
@@ -148,14 +168,14 @@ bambagana_show <- function(result, details = FALSE,
     field("P-value", p_value(p))
     field("Method", "One-way ANOVA")
 
-    if (is.finite(p)) {
+    if (!is.null(alpha) && is.finite(p)) {
       cat("\nConclusion: ")
-      if (p < 0.05) {
+      if (p <= alpha) {
         cat("Evidence that the population means",
-            "are not all equal at the 5% level.\n")
+            "are not all equal at the", level_text, "level.\n")
       } else {
         cat("Insufficient evidence that the population",
-            "means differ at the 5% level.\n")
+            "means differ at the", level_text, "level.\n")
       }
     }
 
@@ -187,7 +207,7 @@ bambagana_show <- function(result, details = FALSE,
       check.names = FALSE
     )
 
-    print(values, row.names = FALSE, right = FALSE)
+    .bc_show_table(values)
 
     cat("\nModel fit:\n")
     field("Observations", as.character(stats::nobs(result)))
@@ -203,6 +223,8 @@ bambagana_show <- function(result, details = FALSE,
   if (inherits(result, "htest")) {
 
     est <- result$estimate
+    sign_test <- identical(result$method, "Sign test (ties at mu excluded)")
+    sign_target <- "probability of a positive sign among non-tied observations"
 
     if (length(est)) {
       for (i in seq_along(est)) {
@@ -213,6 +235,7 @@ bambagana_show <- function(result, details = FALSE,
           label <- paste("Estimate", i)
         }
 
+        if (sign_test) label <- paste0("Estimate (", sign_target, ")")
         field(label, number(est[i]))
       }
     }
@@ -243,44 +266,49 @@ bambagana_show <- function(result, details = FALSE,
               paste0(number(level * 100), "%"))
       }
 
-      field("Confidence interval",
-            interval(result$conf.int[1L],
-                     result$conf.int[2L]))
+      ci_label <- if (sign_test) paste0("Confidence interval (", sign_target, ")")
+                  else "Confidence interval"
+      field(ci_label, interval(result$conf.int[1L], result$conf.int[2L]))
     }
 
-    if (length(result$statistic)) {
-      field("Test statistic",
-            number(result$statistic[1L]))
+    named_fields <- function(values, fallback) {
+      labels <- names(values)
+      for (i in seq_along(values)) {
+        label <- labels[i]
+        if (!length(label) || is.na(label) || !nzchar(label)) label <- fallback
+        label <- switch(label,
+          t = "t-statistic",
+          df = "Degrees of freedom",
+          `num df` = "Numerator degrees of freedom",
+          `denom df` = "Denominator degrees of freedom",
+          paste0(toupper(substr(label, 1L, 1L)), substring(label, 2L)))
+        field(label, number(values[i]))
+      }
     }
-
-    if (length(result$parameter)) {
-      field("Degrees of freedom",
-            paste(vapply(result$parameter,
-                         number, character(1)),
-                  collapse = ", "))
-    }
+    named_fields(result$statistic, "Test statistic")
+    named_fields(result$parameter, "Parameter")
 
     field("P-value", p_value(result$p.value))
     field("Method", result$method)
 
-    if (is.finite(result$p.value)) {
+    if (!is.null(alpha) && is.finite(result$p.value)) {
       cat("\nConclusion: ")
 
-      if (result$p.value < 0.05) {
-        cat("Evidence against the null hypothesis",
-            "at the 5% level.\n")
-      } else {
-        cat("Insufficient evidence against the null",
-            "hypothesis at the 5% level.\n")
-      }
+      difference_test <- inherits(result, "bambagana_comparison_test") &&
+        identical(result$alternative, "two.sided") &&
+        length(result$null.value) == 1L && isTRUE(result$null.value == 0)
+      target <- if (difference_test) "that the population means differ"
+        else "against the null hypothesis"
+      prefix <- if (result$p.value <= alpha) "Evidence"
+        else "Insufficient evidence"
+      cat(prefix, target, "at the", level_text, "level.\n")
     }
 
     return(invisible(result))
   }
 
   # Confidence intervals
-  if (inherits(result, "mean_ci") ||
-      inherits(result, "bambagana_interval")) {
+  if (inherits(result, "mean_ci")) {
 
     if (!is.null(result$estimate)) {
       field("Estimate", number(result$estimate[1L]))

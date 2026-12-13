@@ -1,4 +1,5 @@
-# Console output helpers. Statistical calculations and returned objects are unchanged.
+# Dispatcher output is sent only as messages. The presentation boundary
+# captures stdout locally without intercepting warnings or errors.
 # Informational output uses message() and can be suppressed with suppressMessages().
 .bc_emit <- function(..., sep = " ") {
   values <- paste(..., sep = sep, collapse = sep)
@@ -6,16 +7,21 @@
   invisible(NULL)
 }
 
-.bc_emit_print <- function(x, ...) {
-  lines <- utils::capture.output(print(x, ...))
+.bc_emit_lines <- function(lines) {
   if (length(lines)) message(paste(lines, collapse = "\n"))
+  invisible(NULL)
+}
+
+.bc_emit_result <- function(x) {
+  # Let R render the result within capture.output(), including its S3 method.
+  .bc_emit_lines(utils::capture.output(x))
   invisible(x)
 }
 
 .bc_emit_view <- function(expr) {
-  lines <- utils::capture.output(force(expr))
-  if (length(lines)) message(paste(lines, collapse = "\n"))
-  invisible(NULL)
+  # The interactive renderer supplies its own output; do not auto-print the
+  # object it returns, even if the renderer's return value is visible.
+  .bc_emit_lines(utils::capture.output(invisible(force(expr))))
 }
 
 
@@ -106,7 +112,7 @@
       "compare means" =
         "bambagana('compare means', group_A, group_B)",
       "paired" =
-        "bambagana('paired', before, after)",
+        "bambagana('paired', after, before)",
       "proportion" =
         "bambagana('proportion', c(65, 100))",
       "compare proportions" =
@@ -218,7 +224,7 @@
     "compare means" = "var_equal",
     "paired" = character(),
     "proportion" = "method",
-    "compare proportions" = "correct",
+    "compare proportions" = c("correct", "method"),
     "bootstrap" = c("B", "method"),
     "test mean" = c("mu", "alternative"),
     "test two means" = c("mu", "alternative", "var_equal"),
@@ -284,7 +290,7 @@
         "compare means" =
           "bambagana('compare means', group_A, group_B)",
         "paired" =
-          "bambagana('paired', before, after)",
+          "bambagana('paired', after, before)",
         "compare proportions" =
           paste0(
             "bambagana('compare proportions', ",
@@ -334,7 +340,7 @@
       if (length(x) != length(y)) {
         fail(
           "Paired samples must have the same length.",
-          "bambagana('paired', before, after)"
+          "bambagana('paired', after, before)"
         )
       }
       do.call(
@@ -591,7 +597,7 @@
     invisible(z)
   }
 
-  display_mean_comparison_interpretation <- function(z, conf) {
+  display_mean_comparison_interpretation <- function(z) {
 
     estimates <- as.numeric(z$estimate)
 
@@ -628,41 +634,6 @@
       .bc_emit("The two groups have equal sample means.\n")
     }
 
-    alpha <- 1 - conf
-    p <- as.numeric(z$p.value)[1L]
-
-    if (length(p) != 1L || !is.finite(p)) {
-      return(invisible(z))
-    }
-
-    if (identical(z$alternative, "two.sided")) {
-
-      if (p < alpha) {
-
-        .bc_emit(
-          "The test provides evidence that the ",
-          "population means differ.\n",
-          sep = ""
-        )
-
-      } else {
-
-        .bc_emit(
-          "The test does not provide sufficient ",
-          "evidence that the population means differ.\n",
-          sep = ""
-        )
-      }
-
-    } else {
-
-      .bc_emit(
-        "The statistical conclusion concerns the ",
-        "specified one-sided alternative.\n",
-        sep = ""
-      )
-    }
-
     invisible(z)
   }
 
@@ -683,7 +654,7 @@
     display_proportions(result, task, x, y, conf)
 
   } else if (task %in% c(
-    "test mean", "regression", "anova", "correlation"
+    "test mean", "test two means", "regression", "anova", "correlation"
   )) {
 
     display_title <- if (task == "correlation") {
@@ -693,18 +664,19 @@
     }
 
     .bc_emit_view(
-      bambagana_show(result, title = display_title)
+      bambagana_show(result, title = display_title,
+        alpha = if (task %in% c("test mean", "test two means")) 1 - conf else NULL)
     )
 
   } else {
 
     # Preserve specialized count, percentage-point,
     # comparison, and bootstrap displays.
-    .bc_emit_print(result)
+    .bc_emit_result(result)
   }
 
   if (task == "test two means") {
-    display_mean_comparison_interpretation(result, conf)
+    display_mean_comparison_interpretation(result)
   }
 
   invisible(result)
@@ -716,10 +688,9 @@
 # BEGIN BAMBAGANA COMPLETE FRIENDLY INTERFACE
 
 # Public interface: one exported definition and an explicit internal core.
-#' Simple Statistical Analysis Interface
+#' Run an analysis by task name
 #'
-#' Runs common statistical procedures using readable analysis names.
-#' All calculations are delegated to existing bambaganaCI functions.
+#' Run a statistical function by supplying its task name.
 #' @param task Character string identifying the analysis or its readable alias.
 #' @param ... Analysis-specific arguments forwarded to the selected function.
 #' For example, x and y supply data vectors and conf specifies the
@@ -731,19 +702,25 @@
 #' when display = TRUE and visibly when display = FALSE.
 #' The methods and help commands return an invisible character vector;
 #' the all functions command returns an invisible data frame of signatures.
-#' @details Readable analysis names include "confidence interval", "standard error",
-#' and "linear regression". The confidence interval alias selects a mean interval;
-#' it does not automatically choose a statistical method. Descriptive statistics,
-#' proportion units, and group comparisons are formatted for interactive use.
+#' @details Examples of task names are `"confidence interval"`,
+#' `"standard error"` and `"linear regression"`. The first always calls
+#' [mean_t_ci()]. Choose the task to suit the quantity of interest and the
+#' study design.
 #'
 #' Use bambagana("methods") or bambagana("help") for common analyses.
 #' For proportions, c(65, 100) represents 65 successes in 100 trials.
-#' For paired observations, supply vectors in corresponding order.
+#' For paired observations, supply vectors in corresponding order. The
+#' contrast is the first vector minus the second: use `after, before` for change.
 #'
-#' Use display = FALSE to suppress interface messages while retrieving results.
-#' Alternatively, suppressMessages() suppresses informational messages but
-#' retains warnings and errors. Explicit printing or automatic printing of a
-#' visible result at the R console is separate from interface messages.
+#' For the one- and two-sample mean test commands, the printed significance
+#' threshold is one minus the requested confidence level. Use
+#' bambagana_show() on the result to supply a separate threshold or omit
+#' a verdict.
+#'
+#' Use `display = FALSE` or `suppressMessages()` to omit the console summary.
+#' Warnings and errors remain visible. Assign the result in a script to avoid
+#' R printing it automatically. Explicit calls to `print()` or
+#' [bambagana_show()] still display the result.
 #' @examples
 #' x <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)
 #' y <- c(71, 79, 75, 82, 77, 85, 80, 74, 78, 81)
@@ -773,18 +750,7 @@ bambagana <- function(task, ..., display = TRUE) {
 
   friendly_function_names <- function() {
 
-    exports <- getNamespaceExports("bambaganaCI")
-
-    statistical <- sort(
-      setdiff(
-        exports,
-        c(
-          "bambagana",
-          "bambagana_show",
-          "bambagana_catalog"
-        )
-      )
-    )
+    statistical <- sort(bambagana_catalog()$function_name)
 
     aliases <- gsub("_", " ", statistical, fixed = TRUE)
 
@@ -943,11 +909,7 @@ bambagana <- function(task, ..., display = TRUE) {
           sep = ""
         )
 
-        .bc_emit_print(
-          inventory,
-          row.names = FALSE,
-          right = FALSE
-        )
+        .bc_emit_view(.bc_show_table(inventory))
 
         .bc_emit(
           "\nExample:\n",
@@ -1026,8 +988,8 @@ bambagana <- function(task, ..., display = TRUE) {
           sep = ""
         )
 
-        # Preserve any function-specific print methods.
-        .bc_emit_print(result)
+        if (technical_name == "sign_test") .bc_emit_view(bambagana_show(result))
+        else .bc_emit_result(result)
       }
 
       if (!display) return(result)

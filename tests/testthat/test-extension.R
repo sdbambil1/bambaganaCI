@@ -1,5 +1,5 @@
 test_that('the comprehensive API contains exactly 40 public functions', {
-  expect_length(getNamespaceExports('bambaganaCI'), 43L)
+  expect_length(getNamespaceExports('bambaganaCI'), 47L)
   expect_true(all(vapply(getNamespaceExports('bambaganaCI'), function(n)
     is.function(getExportedValue('bambaganaCI', n)), logical(1))))
 })

@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{proportion_test}
 \alias{proportion_test}
-\title{Proportion test}
+\title{Exact binomial test for a proportion}
 \usage{
 proportion_test(
   successes,
@@ -24,10 +24,10 @@ proportion_test(
 \item{conf}{Confidence level strictly between zero and one.}
 }
 \value{
-An htest object from R or an explicitly identified chi-square test.
+An \code{htest} with the success and trial counts, exact p-value, observed success proportion and binomial interval.
 }
 \description{
-Proportion test
+Exact binomial test for a proportion
 }
 \details{
 Exact binomial test for independent Bernoulli trials with a common success probability.
@@ -35,3 +35,19 @@ Exact binomial test for independent Bernoulli trials with a common success proba
 \examples{
 proportion_test(40, 100)
 }
+\seealso{
+Other hypothesis tests: 
+\code{\link{chisq_independence_test}()},
+\code{\link{correlation_test}()},
+\code{\link{mean_test}()},
+\code{\link{paired_mean_test}()},
+\code{\link{sign_test}()},
+\code{\link{two_mean_test}()},
+\code{\link{two_proportion_test}()},
+\code{\link{variance_ratio_test}()},
+\code{\link{variance_test}()},
+\code{\link{wilcoxon_one_test}()},
+\code{\link{wilcoxon_paired_test}()},
+\code{\link{wilcoxon_two_test}()}
+}
+\concept{hypothesis tests}

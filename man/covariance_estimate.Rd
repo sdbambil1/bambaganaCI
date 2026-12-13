@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{covariance_estimate}
 \alias{covariance_estimate}
-\title{Covariance estimate}
+\title{Estimate sample covariance}
 \usage{
 covariance_estimate(x, y)
 }
@@ -12,10 +12,10 @@ covariance_estimate(x, y)
 \item{y}{Second real numeric vector; paired functions match observations by position.}
 }
 \value{
-A numeric summary, interval table, matrix, or planning result as described in Details.
+A numeric scalar: sample covariance in the product of the variable units.
 }
 \description{
-Covariance estimate
+Estimate sample covariance
 }
 \details{
 Sample covariance, denominator n - 1. Units are the product of the two variable units.
@@ -23,3 +23,11 @@ Sample covariance, denominator n - 1. Units are the product of the two variable 
 \examples{
 covariance_estimate(1:10, 2 * (1:10))
 }
+\seealso{
+Other descriptive statistics: 
+\code{\link{correlation_estimate}()},
+\code{\link{describe_numeric}()},
+\code{\link{mc_se}()},
+\code{\link{mean_se}()}
+}
+\concept{descriptive statistics}

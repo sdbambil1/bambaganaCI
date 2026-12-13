@@ -31,14 +31,14 @@ Construct a percentile, basic, normal, or BCa bootstrap interval.
 Observations must be independent and identically distributed,
 with finite population mean and variance. The default percentile method
 uses type-7 quantiles and preserves the original resampling sequence.
-Extreme magnitudes or large offsets are handled in centered, scaled units.
-Basic intervals reflect these quantiles about the sample mean. Normal
-intervals use the bootstrap standard error and estimated bias correction.
-BCa intervals delegate to boot::boot.ci, with influence values x - mean(x).
-BCa uses boot's interpolation convention, rather than type-7 quantiles.
-The non-BCa methods use sample() resampling for backwards compatibility,
-whereas BCa and compare_mean_ci use boot::boot(). Consequently, the same
-seed need not generate identical replicates across those entry points.
+For extreme magnitudes or large offsets, the calculation centres and
+scales the data. The basic interval reflects the quantiles about the
+sample mean. The normal interval uses the bootstrap standard error and
+estimated bias. BCa uses \code{boot::boot.ci()} with influence values
+\code{x - mean(x)} and the interpolation used by \code{boot}.
+The direct non-BCa methods retain \code{sample()} for resampling. BCa and
+\code{\link[=compare_mean_ci]{compare_mean_ci()}} use \code{boot::boot()}. A common seed need not produce the
+same resamples across these functions.
 BCa needs at least three nonconstant observations and can be unstable for
 small samples. Warnings from boot are retained. Set the seed outside this
 function. Increasing B reduces resampling noise, not sampling bias or
@@ -52,11 +52,9 @@ A study using 10,000 datasets per setting found undercoverage for
 percentile and BCa intervals under scaled Student t(3) and contaminated
 normal populations at sample sizes 30 and 100. Basic and normal
 intervals also showed departures from nominal coverage in some settings.
-These results do not establish a universally preferable method.
-Correct implementation and successful computation do not guarantee
-nominal coverage. A separate 4,000-dataset experiment with its design and
-results is documented in \code{vignette("bootstrap-mean", package = "bambaganaCI")}.
-The 10,000-dataset study is distinct from that experiment.
+Coverage outside these settings need not follow the same pattern.
+The vignette \code{vignette("bootstrap-mean", package = "bambaganaCI")}
+describes a separate experiment with 4,000 datasets.
 }
 
 \examples{
@@ -65,3 +63,4 @@ result <- bootstrap_mean_ci(c(10, 20, 30, 40, 50))
 result
 c(lower = result$lower, upper = result$upper)
 }
+\concept{bootstrap methods}

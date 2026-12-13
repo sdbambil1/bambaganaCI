@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{two_proportion_test}
 \alias{two_proportion_test}
-\title{Two proportion test}
+\title{Test for a difference between independent proportions}
 \usage{
 two_proportion_test(
   successes1,
@@ -30,10 +30,10 @@ two_proportion_test(
 \item{correct}{Logical; request continuity correction where applicable.}
 }
 \value{
-An htest object from R or an explicitly identified chi-square test.
+An \code{htest} with chi-square statistic, p-value, observed proportions and interval for their difference.
 }
 \description{
-Two proportion test
+Test for a difference between independent proportions
 }
 \details{
 Asymptotic two-proportion test for independent binomial groups. R warnings for small expected counts are retained.
@@ -41,3 +41,19 @@ Asymptotic two-proportion test for independent binomial groups. R warnings for s
 \examples{
 two_proportion_test(40, 100, 25, 100)
 }
+\seealso{
+Other hypothesis tests: 
+\code{\link{chisq_independence_test}()},
+\code{\link{correlation_test}()},
+\code{\link{mean_test}()},
+\code{\link{paired_mean_test}()},
+\code{\link{proportion_test}()},
+\code{\link{sign_test}()},
+\code{\link{two_mean_test}()},
+\code{\link{variance_ratio_test}()},
+\code{\link{variance_test}()},
+\code{\link{wilcoxon_one_test}()},
+\code{\link{wilcoxon_paired_test}()},
+\code{\link{wilcoxon_two_test}()}
+}
+\concept{hypothesis tests}

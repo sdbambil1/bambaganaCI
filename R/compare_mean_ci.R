@@ -2,20 +2,28 @@
 #'
 #' Compare percentile, basic, normal, BCa, and classical t intervals.
 #' Bootstrap methods use a common set of resamples.
-#' This function uses boot::boot() for all bootstrap methods, whereas
-#' bootstrap_mean_ci() preserves sample() resampling for non-BCa methods.
-#' Consequently, identical RNG seeds need not yield identical replicates
-#' between these two interfaces.
+#' This function uses `boot::boot()` for all bootstrap methods. Direct
+#' calls to [bootstrap_mean_ci()] use `sample()` for the non-BCa methods.
+#' The two functions may produce different resamples with the same seed.
 #'
 #' @param x Numeric vector of finite observations.
 #' @param B Number of bootstrap resamples.
 #' @param conf Confidence level between 0 and 1.
 #' @param methods Methods to compare.
 #' @return A data frame containing interval estimates and widths.
+#' @examples
+#' scores <- c(2, 3, 4, 6, 8, 9, 11, 15)
+#' compare_mean_ci(scores, B = 499,
+#'                 methods = c("percentile", "basic", "t"))
+#' @family planning and utilities
 #' @export
 compare_mean_ci <- function(
     x, B = 2000, conf = 0.95,
     methods = c('percentile', 'basic', 'normal', 'bca', 't')) {
+  .bc_compare_mean_ci(x, B, conf, methods)
+}
+
+.bc_compare_mean_ci <- function(x, B, conf, methods, keep_bootstrap = FALSE) {
 
   allowed <- c('percentile', 'basic', 'normal', 'bca', 't')
 
@@ -84,9 +92,8 @@ compare_mean_ci <- function(
       stop('Insufficient numerical precision.')
     }
 
-    out <- compare_mean_ci(
-      normalized, B = B, conf = conf, methods = methods
-    )
+    normalized_result <- .bc_compare_mean_ci(normalized, B, conf, methods, keep_bootstrap)
+    out <- if (keep_bootstrap) normalized_result$table else normalized_result
 
     out$estimate <- center + out$estimate * spread
     out$lower <- center + out$lower * spread
@@ -100,12 +107,22 @@ compare_mean_ci <- function(
       stop('Interval cannot be represented accurately.')
     }
 
+    if (keep_bootstrap) {
+      draws <- center + normalized_result$draws * spread
+      se <- normalized_result$se * spread
+      if (any(!is.finite(draws)) || !is.finite(se) ||
+          (length(draws) && se <= 0))
+        stop('Bootstrap variation cannot be represented accurately.')
+      return(list(table = out, draws = draws, se = se, rescaled = TRUE))
+    }
     return(out)
   }
 
   estimate <- mean(x)
   alpha <- 1 - conf
   intervals <- list()
+  draws <- numeric()
+  se <- 0
 
   if (length(bootstrap_methods)) {
     reference <- boot::boot(
@@ -177,5 +194,6 @@ compare_mean_ci <- function(
   }))
 
   rownames(output) <- NULL
+  if (keep_bootstrap) return(list(table = output, draws = draws, se = se, rescaled = FALSE))
   output
 }

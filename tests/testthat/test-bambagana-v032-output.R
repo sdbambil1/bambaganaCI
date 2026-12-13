@@ -180,7 +180,7 @@ testthat::test_that(
 
     testthat::expect_length(
       getNamespaceExports("bambaganaCI"),
-      43L
+      47L
     )
 
     testthat::expect_equal(

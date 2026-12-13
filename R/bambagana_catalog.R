@@ -1,13 +1,12 @@
 
-#' Explore Available Statistical Methods
+#' Find a statistical method
 #'
-#' Search statistical methods provided by bambaganaCI.
+#' List or search the statistical functions in bambaganaCI.
 #' @param search NULL or a nonempty character string used to search
 #' function names, categories, and descriptions.
 #' @return A data frame containing function names, categories, and descriptions.
-#' @details The catalog helps users discover available functions.
-#' It does not establish whether a particular statistical method is
-#' appropriate for a study.
+#' @details The catalogue lists methods by task. Check the help page for the
+#' assumptions of the method you intend to use.
 #' @examples
 #' bambagana_catalog()
 #' bambagana_catalog("confidence")
@@ -77,7 +76,7 @@ bambagana_catalog <- function(search = NULL) {
   )
 
   descriptions <- c(
-    describe_numeric = "Summarize numerical observations",
+    describe_numeric = "Summarise numerical observations",
     mean_se = "Calculate the standard error of a mean",
     mc_se = "Calculate Monte Carlo standard error",
     covariance_estimate = "Estimate covariance",

@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{mc_se}
 \alias{mc_se}
-\title{Mc se}
+\title{Monte Carlo standard error}
 \usage{
 mc_se(successes, trials)
 }
@@ -12,10 +12,10 @@ mc_se(successes, trials)
 \item{trials}{Positive integer number of trials.}
 }
 \value{
-A numeric summary, interval table, matrix, or planning result as described in Details.
+A numeric scalar: the binomial plug-in Monte Carlo standard error of the observed proportion.
 }
 \description{
-Mc se
+Monte Carlo standard error
 }
 \details{
 Binomial Monte Carlo plug-in standard error. A value of zero at a boundary does not mean the true coverage is known exactly.
@@ -23,3 +23,11 @@ Binomial Monte Carlo plug-in standard error. A value of zero at a boundary does 
 \examples{
 mc_se(950, 1000)
 }
+\seealso{
+Other descriptive statistics: 
+\code{\link{correlation_estimate}()},
+\code{\link{covariance_estimate}()},
+\code{\link{describe_numeric}()},
+\code{\link{mean_se}()}
+}
+\concept{descriptive statistics}

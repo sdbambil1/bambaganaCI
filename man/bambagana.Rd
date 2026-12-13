@@ -2,7 +2,7 @@
 % Please edit documentation in R/bambagana.R
 \name{bambagana}
 \alias{bambagana}
-\title{Simple Statistical Analysis Interface}
+\title{Run an analysis by task name}
 \usage{
 bambagana(task, ..., display = TRUE)
 }
@@ -24,23 +24,28 @@ The methods and help commands return an invisible character vector;
 the all functions command returns an invisible data frame of signatures.
 }
 \description{
-Runs common statistical procedures using readable analysis names.
-All calculations are delegated to existing bambaganaCI functions.
+Run a statistical function by supplying its task name.
 }
 \details{
-Readable analysis names include "confidence interval", "standard error",
-and "linear regression". The confidence interval alias selects a mean interval;
-it does not automatically choose a statistical method. Descriptive statistics,
-proportion units, and group comparisons are formatted for interactive use.
+Examples of task names are \code{"confidence interval"},
+\code{"standard error"} and \code{"linear regression"}. The first always calls
+\code{\link[=mean_t_ci]{mean_t_ci()}}. Choose the task to suit the quantity of interest and the
+study design.
 
 Use bambagana("methods") or bambagana("help") for common analyses.
 For proportions, c(65, 100) represents 65 successes in 100 trials.
-For paired observations, supply vectors in corresponding order.
+For paired observations, supply vectors in corresponding order. The
+contrast is the first vector minus the second: use \verb{after, before} for change.
 
-Use display = FALSE to suppress interface messages while retrieving results.
-Alternatively, suppressMessages() suppresses informational messages but
-retains warnings and errors. Explicit printing or automatic printing of a
-visible result at the R console is separate from interface messages.
+For the one- and two-sample mean test commands, the printed significance
+threshold is one minus the requested confidence level. Use
+bambagana_show() on the result to supply a separate threshold or omit
+a verdict.
+
+Use \code{display = FALSE} or \code{suppressMessages()} to omit the console summary.
+Warnings and errors remain visible. Assign the result in a script to avoid
+R printing it automatically. Explicit calls to \code{print()} or
+\code{\link[=bambagana_show]{bambagana_show()}} still display the result.
 }
 \examples{
 x <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)

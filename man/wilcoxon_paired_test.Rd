@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{wilcoxon_paired_test}
 \alias{wilcoxon_paired_test}
-\title{Wilcoxon paired test}
+\title{Paired Wilcoxon signed-rank test}
 \usage{
 wilcoxon_paired_test(x, y, mu = 0, alternative = "two.sided", exact = NULL)
 }
@@ -11,17 +11,17 @@ wilcoxon_paired_test(x, y, mu = 0, alternative = "two.sided", exact = NULL)
 
 \item{y}{Second real numeric vector; paired functions match observations by position.}
 
-\item{mu}{Hypothesized mean, location, or difference, as specified in Details.}
+\item{mu}{Hypothesised mean, location, or difference, as specified in Details.}
 
 \item{alternative}{Alternative hypothesis accepted by the delegated R test.}
 
 \item{exact}{NULL for R default, or logical requesting exact rank-test calculations where supported.}
 }
 \value{
-An htest object from R or an explicitly identified chi-square test.
+An \code{htest} with signed-rank statistic and p-value for the position-matched differences.
 }
 \description{
-Wilcoxon paired test
+Paired Wilcoxon signed-rank test
 }
 \details{
 Paired signed-rank test: independent pairs with symmetric differences. Ties and zero-difference warnings are retained.
@@ -29,3 +29,19 @@ Paired signed-rank test: independent pairs with symmetric differences. Ties and 
 \examples{
 wilcoxon_paired_test(1:10, 2 * (1:10))
 }
+\seealso{
+Other hypothesis tests: 
+\code{\link{chisq_independence_test}()},
+\code{\link{correlation_test}()},
+\code{\link{mean_test}()},
+\code{\link{paired_mean_test}()},
+\code{\link{proportion_test}()},
+\code{\link{sign_test}()},
+\code{\link{two_mean_test}()},
+\code{\link{two_proportion_test}()},
+\code{\link{variance_ratio_test}()},
+\code{\link{variance_test}()},
+\code{\link{wilcoxon_one_test}()},
+\code{\link{wilcoxon_two_test}()}
+}
+\concept{hypothesis tests}

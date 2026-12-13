@@ -2,7 +2,7 @@
 % Please edit documentation in R/inference_extension.R
 \name{ci_contains}
 \alias{ci_contains}
-\title{Ci contains}
+\title{Check whether a confidence interval contains a value}
 \usage{
 ci_contains(lower, upper, value)
 }
@@ -14,10 +14,10 @@ ci_contains(lower, upper, value)
 \item{value}{Finite scalar to check for inclusion.}
 }
 \value{
-A numeric summary, interval table, matrix, or planning result as described in Details.
+A logical scalar, true if \verb{lower <= value <= upper}.
 }
 \description{
-Ci contains
+Check whether a confidence interval contains a value
 }
 \details{
 Inclusive containment of a scalar value in a finite interval.
@@ -25,3 +25,11 @@ Inclusive containment of a scalar value in a finite interval.
 \examples{
 ci_contains(18, 42, 30)
 }
+\seealso{
+Other planning and utilities: 
+\code{\link{ci_width}()},
+\code{\link{compare_mean_ci}()},
+\code{\link{mean_power}()},
+\code{\link{sample_size_mean}()}
+}
+\concept{planning and utilities}
