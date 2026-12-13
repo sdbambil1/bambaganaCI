@@ -1,6 +1,6 @@
 ---
 title: "From a data table to a checked analysis"
-author: "Silas Bambil and Yasmeen Babagana"
+author: "Package authors: Silas Bambil, Yasmeen Babagana and Shudeshna Nandy"
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{From a data table to a checked analysis}

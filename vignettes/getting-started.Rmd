@@ -1,6 +1,6 @@
 ---
 title: "Getting started with bambaganaCI"
-author: "Silas Bambil and Yasmeen Babagana"
+author: "Package authors: Silas Bambil, Yasmeen Babagana and Shudeshna Nandy"
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Getting started with bambaganaCI}

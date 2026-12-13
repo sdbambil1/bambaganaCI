@@ -1,6 +1,6 @@
 ---
 title: "Confidence Intervals for a Population Mean"
-author: "Silas Bambil and Yasmeen Babagana"
+author: "Package authors: Silas Bambil, Yasmeen Babagana and Shudeshna Nandy"
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Confidence Intervals for a Population Mean}
