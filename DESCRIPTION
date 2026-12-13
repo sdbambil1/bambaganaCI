@@ -22,7 +22,7 @@ Description: Provides a common interface for descriptive statistics,
     <doi:10.1093/biomet/26.4.404>. For a comparison of binomial interval
     methods, see Agresti and Coull (1998) <doi:10.1080/00031305.1998.10480550>.
     For the score interval for independent proportions, see Newcombe (1998)
-    <https://pubmed.ncbi.nlm.nih.gov/9595617/>. The conditional exact test for
+    <doi:10.1002/(SICI)1097-0258(19980430)17:8%3C873::AID-SIM779%3E3.0.CO;2-I>. The conditional exact test for
     paired binary data is described by Fay and Lumbard (2021)
     <doi:10.1002/sim.8829>.
 License: MIT + file LICENSE
