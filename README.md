@@ -1,78 +1,65 @@
 # bambaganaCI
 
-bambaganaCI gives students, educators and researchers one R interface for confidence intervals, hypothesis tests and related methods.
+bambaganaCI makes classical statistical inference more accessible to students, educators and researchers with limited experience in R. It brings 40 established functions for confidence intervals, hypothesis tests and related calculations into one readable interface. Each method documents its assumptions and limitations. The package provides summaries you can read at the console and returns results you can reuse in reports.
 
-## Quick install
+The aim is to simplify the use of statistics without oversimplifying the statistics themselves. The package introduces no new estimators and works alongside base R. You choose the method for your question and study design.
 
-**Built archive.** Download [bambaganaCI_0.3.8.tar.gz](https://github.com/sdbambil1/bambaganaCI/releases/download/v0.3.8/bambaganaCI_0.3.8.tar.gz) from the [v0.3.8 release](https://github.com/sdbambil1/bambaganaCI/releases/tag/v0.3.8). In R, select that file:
+**Package authors:** Silas Bambil, Yasmeen Babagana and Shudeshna Nandy.
+
+## Installation
+
+Use R 4.2.2 or later. Choose one installation route.
+
+**Release archive (includes vignettes).** Install the [built v0.3.8 archive](https://github.com/sdbambil1/bambaganaCI/releases/download/v0.3.8/bambaganaCI_0.3.8.tar.gz):
 
 ```r
-install.packages(file.choose(), repos = NULL, type = "source")
+if (!requireNamespace("boot", quietly = TRUE)) {
+  install.packages("boot", repos = "https://cloud.r-project.org")
+}
+install.packages(
+  "https://github.com/sdbambil1/bambaganaCI/releases/download/v0.3.8/bambaganaCI_0.3.8.tar.gz",
+  repos = NULL, type = "source"
+)
 ```
 
-Install `boot` first if it is not already available. The built archive includes vignettes.
-
-**GitHub source.** v0.3.8 requires R 4.2.2 or later and is not yet on CRAN. This installation omits the vignettes. Read them online under [Repository guide](#repository-guide).
+**GitHub source (without installed vignettes).** Install the same version from its tag. The [vignettes are linked below](#documentation-and-support).
 
 ```r
-if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
-remotes::install_github("sdbambil1/bambaganaCI", ref = "v0.3.8", upgrade = "never")
+if (!requireNamespace("remotes", quietly = TRUE)) {
+  install.packages("remotes", repos = "https://cloud.r-project.org")
+}
+remotes::install_github(
+  "sdbambil1/bambaganaCI", ref = "v0.3.8", upgrade = "never",
+  build_vignettes = FALSE, repos = "https://cloud.r-project.org"
+)
 ```
 
 ## Quick start
 
-### Match measurements from the same people
-
-In [Student's sleep data](https://stat.ethz.ch/R-manual/R-patched/library/datasets/html/sleep.html), the same 10 patients received two treatments. The column called `group` identifies the treatment. Use `ID` to pair the measurements and estimate the mean difference in sleep, treatment 2 minus treatment 1.
+Estimate the difference in sleep between two treatments given to the same 10 patients in [R's `sleep` dataset](https://stat.ethz.ch/R-manual/R-patched/library/datasets/html/sleep.html). Match the records by patient ID and subtract treatment 1 from treatment 2 within each pair.
 
 ```r
 library(bambaganaCI)
 
-# Reverse the order of the second treatment's records.
-sleep_data <- datasets::sleep[c(1:10, 20:11), ]
-checked <- bambagana_check(
-  sleep_data, design = "paired_mean", outcome = "extra",
-  id = "ID", time = "group", occasions = c("1", "2")
-)
-fit <- bambagana_analyse(checked, method = "paired_t")
-fit$table[c("estimate", "lower", "upper")]
-fit$audit[c("contrast", "n")]
+treatment_1 <- subset(datasets::sleep, group == "1")
+treatment_2 <- subset(datasets::sleep, group == "2")
+hours_2 <- treatment_2$extra[match(treatment_1$ID, treatment_2$ID)]
+
+# Run by task name and read the summary and assumptions.
+result <- bambagana("paired", hours_2, treatment_1$extra, conf = 0.95)
+
+# Run the same method directly.
+direct <- paired_mean_ci(hours_2, treatment_1$extra, conf = 0.95)
+
+# Extract the stored estimate and limits for a report.
+as.data.frame(result)[c("estimate", "lower", "upper")]
 ```
 
-The estimated mean difference is **1.58 hours** in favour of treatment 2 (95% CI **0.70 to 2.46 hours**). The audit records the contrast and the number of matched pairs. The paired t interval assumes independent patients and has exact coverage when the within-patient differences are normally distributed.
+Both calls estimate a mean difference of **1.58 hours** (95% CI **0.70 to 2.46 hours**), treatment 2 minus treatment 1. The paired t interval uses the ten within-patient differences. Its exact coverage assumes independent patients and normally distributed differences. To match records and check for missing visits in a data frame or CSV file, see the [checked-analysis vignette](vignettes/checked-analysis.Rmd).
 
-Matching by row position after reversing the second block would give the same mean difference but an incorrect interval of **−0.98 to 4.14 hours**. The mean is unchanged because the same values are subtracted in total. The interval changes because the calculation uses the differences within each pair.
+## Available methods: 40 functions
 
-<details>
-<summary>Compare two defect rates when one sample has no defects</summary>
-
-In this example, line A has two defects in 20 inspected items and line B has none in 20. Treat the two samples as independent. Under equal defect rates, the expected number of defects is one per line. The check flags this small count because the normal approximation may be unreliable. The example uses a score interval instead.
-
-```r
-library(bambaganaCI)
-
-inspection <- data.frame(
-  line = rep(c("A", "B"), each = 20),
-  defect = c(rep(1L, 2), rep(0L, 38))
-)
-checked <- bambagana_check(
-  inspection, design = "independent_proportions", outcome = "defect",
-  group = "line", groups = c("A", "B"), event = 1L, non_event = 0L
-)
-checked$methods[c("method", "reason")]
-fit <- bambagana_analyse(checked, method = "newcombe")
-fit$table[c("estimate", "lower", "upper")]
-```
-
-The estimated difference (A minus B) is **10 percentage points**, with a 95% Newcombe score interval of **−7.7 to 30.1 percentage points**. The interval includes differences in both directions. Finding no defects in the sample from line B does not establish that its defect rate is zero.
-
-</details>
-
-The [checked-analysis vignette](vignettes/checked-analysis.Rmd) shows how to handle missing visits and compare methods on the same data. The [bootstrap vignette](vignettes/bootstrap-mean.Rmd) explains how to compare intervals for a mean and why interval width alone cannot establish coverage.
-
-## Find a method: 40 statistical functions
-
-Follow a function link to see its arguments and assumptions. In R, run `bambagana("methods")` for common tasks or search the catalogue with `bambagana_catalog("proportion")`.
+Choose a task to see the functions. Each link opens the help page for that method.
 
 <details>
 <summary>Describe a sample</summary>
@@ -178,19 +165,16 @@ Follow a function link to see its arguments and assumptions. In R, run `bambagan
 
 </details>
 
-## Repository guide
+## Documentation and support
 
-| Start here | Find |
+| Resource | Covers |
 | --- | --- |
-| [Getting started](vignettes/getting-started.Rmd) | Method choice, worked examples and extracting results for reports |
-| [Checked analysis](vignettes/checked-analysis.Rmd) | CSV and data-frame workflows, matched pairs and exclusions (v0.3.8) |
-| [Bootstrap for a mean](vignettes/bootstrap-mean.Rmd) | Bootstrap intervals, shared resamples and limitations |
-| [Help](man/) · [R source](R/) · [Tests](tests/testthat/) | Function reference, implementation and verification |
-| [NEWS](NEWS.md) · [CRAN check record](cran-comments.md) · [Report an issue](https://github.com/sdbambil1/bambaganaCI/issues/new) | Changes, candidate checks and bug reports |
+| [Getting started](vignettes/getting-started.Rmd) | Choosing a method, running an analysis and extracting results |
+| [Checked analysis](vignettes/checked-analysis.Rmd) | Checking CSV files and data frames, matching pairs and recording exclusions |
+| [Bootstrap intervals for a mean](vignettes/bootstrap-mean.Rmd) | Comparing intervals and interpreting their limitations |
+| [Release notes](NEWS.md) | Changes by version |
+| [Issue tracker](https://github.com/sdbambil1/bambaganaCI/issues) | Report a problem or suggest a documentation improvement |
 
-bambaganaCI was developed by Silas Bambil, Yasmeen Babagana and Shudeshna Nandy.
+Run `citation("bambaganaCI")` in R for the package citation, which credits all three authors. [MIT licence](LICENSE.md).
 
-**AI assistance:** The authors provided the mathematical and statistical framework. ChatGPT assisted with the R implementation.
-
-**Citation:** Run `citation("bambaganaCI")` in R.  
-**Licence:** [MIT](LICENSE.md).
+**AI assistance:** The authors provided the mathematical and statistical framework. ChatGPT assisted with the R code.
