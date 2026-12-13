@@ -21,32 +21,54 @@ remotes::install_github("sdbambil1/bambaganaCI", ref = "v0.3.8", upgrade = "neve
 
 ## Quick start
 
-Compare two 95% confidence intervals for mean waiting time. These 13 clinic visits are synthetic, one wait is missing, and the visits are treated as independent.
+### Match measurements from the same people
+
+In [Student's sleep data](https://stat.ethz.ch/R-manual/R-patched/library/datasets/html/sleep.html), the same 10 patients received two treatments. The column called `group` identifies the treatment. Use `ID` to pair the measurements and estimate the mean difference in sleep, treatment 2 minus treatment 1.
 
 ```r
 library(bambaganaCI)
 
-waiting <- data.frame(minutes = c(4, 5, 5, 6, 7, 7, 8, 8, 9, 12, 16, 28, NA))
+# Reverse the order of the second treatment's records.
+sleep_data <- datasets::sleep[c(1:10, 20:11), ]
 checked <- bambagana_check(
-  waiting, design = "one_mean", outcome = "minutes", missing = "omit"
+  sleep_data, design = "paired_mean", outcome = "extra",
+  id = "ID", time = "group", occasions = c("1", "2")
 )
-checked$methods[c("method", "eligible")]
-
-fit <- bambagana_analyse(
-  checked, method = "t", compare = "percentile", conf = 0.95, B = 1999, seed = 1998
-)
-fit$table[c("method", "estimate", "lower", "upper")]
-fit$audit[c("read", "used", "excluded")]
+fit <- bambagana_analyse(checked, method = "paired_t")
+fit$table[c("estimate", "lower", "upper")]
+fit$audit[c("contrast", "n")]
 ```
 
-| Method | Mean (minutes) | 95% confidence interval (minutes) |
-| --- | ---: | ---: |
-| One-sample t | 9.58 | 5.34 to 13.83 |
-| Percentile bootstrap | 9.58 | 6.58 to 13.42 |
+The estimated mean difference is **1.58 hours** in favour of treatment 2 (95% CI **0.70 to 2.46 hours**). The audit records the contrast and the number of matched pairs. The paired t interval assumes independent patients and has exact coverage when the within-patient differences are normally distributed.
 
-The audit reports **13 records read, 12 used and 1 excluded**. Both intervals use the same 12 observations. The difference in limits shows how the choice of method affects this result. It does not establish which method has better coverage.
+Matching by row position after reversing the second block would give the same mean difference but an incorrect interval of **−0.98 to 4.14 hours**. The mean is unchanged because the same values are subtracted in total. The interval changes because the calculation uses the differences within each pair.
 
-For before-and-after data, the [checked-analysis vignette](vignettes/checked-analysis.Rmd) shows how to match records by participant ID and account for missing visits or scores.
+<details>
+<summary>Compare two defect rates when one sample has no defects</summary>
+
+In this example, line A has two defects in 20 inspected items and line B has none in 20. Treat the two samples as independent. Under equal defect rates, the expected number of defects is one per line. The check flags this small count because the normal approximation may be unreliable. The example uses a score interval instead.
+
+```r
+library(bambaganaCI)
+
+inspection <- data.frame(
+  line = rep(c("A", "B"), each = 20),
+  defect = c(rep(1L, 2), rep(0L, 38))
+)
+checked <- bambagana_check(
+  inspection, design = "independent_proportions", outcome = "defect",
+  group = "line", groups = c("A", "B"), event = 1L, non_event = 0L
+)
+checked$methods[c("method", "reason")]
+fit <- bambagana_analyse(checked, method = "newcombe")
+fit$table[c("estimate", "lower", "upper")]
+```
+
+The estimated difference (A minus B) is **10 percentage points**, with a 95% Newcombe score interval of **−7.7 to 30.1 percentage points**. The interval includes differences in both directions. Finding no defects in the sample from line B does not establish that its defect rate is zero.
+
+</details>
+
+The [checked-analysis vignette](vignettes/checked-analysis.Rmd) shows how to handle missing visits and compare methods on the same data. The [bootstrap vignette](vignettes/bootstrap-mean.Rmd) explains how to compare intervals for a mean and why interval width alone cannot establish coverage.
 
 ## Find a method: 40 statistical functions
 
