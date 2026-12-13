@@ -307,6 +307,18 @@ bambagana_show <- function(result, details = FALSE,
     field("P-value", p_value(result$p.value))
     field("Method", result$method)
 
+    if (sign_test) {
+      field("Null hypothesis", "Positive and negative signs are equally likely among non-ties.")
+    } else if (grepl("Wilcoxon.*signed rank", result$method, ignore.case = TRUE)) {
+      field("Location inference", "Assumes symmetric deviations, using within-pair differences for paired data.")
+    } else if (grepl("Wilcoxon.*rank sum", result$method, ignore.case = TRUE)) {
+      field("Location inference", "Independent groups; a median comparison needs a common-shape shift model.")
+    } else if (identical(result$method, "Normal-model chi-square variance test")) {
+      field("Test target", "Population variance; exact under independent normal sampling.")
+    } else if (identical(result$method, "F test to compare two variances")) {
+      field("Test target", "Ratio of population variances; exact for independent normal groups.")
+    }
+
     if (!is.null(alpha) && is.finite(result$p.value)) {
       cat("\nConclusion: ")
 

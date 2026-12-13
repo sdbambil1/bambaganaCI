@@ -529,6 +529,10 @@ bambagana_analyse <- function(checked, method, conf = 0.95, alpha = NULL,
 #' @export
 print.bambagana_analysis <- function(x, ...) {
   print(x$table, ...)
+  if (!is.null(x$audit$test_null)) {
+    cat("Null hypothesis: ", x$audit$test_null, ".\n", sep = "")
+    cat("No confidence interval for the paired proportion difference is calculated.\n")
+  }
   invisible(x)
 }
 

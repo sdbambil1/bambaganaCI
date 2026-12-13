@@ -108,6 +108,25 @@ jobs:
             grep -Fx 'New submission' verification/00check.log
           fi
           check_sha
+      - name: Replay validation using the installed candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$(awk '{print $2}' candidate/SHA256SUMS)"
+          audit=".github/validation/statistical-framework"
+          mkdir -p .candidate-validation-library verification/statistical-replay
+          Rscript --vanilla -e 'install.packages(commandArgs(TRUE)[1L], repos = NULL, type = "source", lib = ".candidate-validation-library")' "candidate/$archive"
+          replay() {
+            Rscript --vanilla -e '.libPaths(c(".candidate-validation-library", .libPaths())); source(commandArgs(TRUE)[2L])' verification/statistical-replay "$1"
+          }
+          replay "$audit/check-methods.R" 2>&1 | tee verification/statistical-replay/reference-checks.log
+          export BAMBAGANACI_REPLAY_MODE=smoke
+          replay "$audit/calibration.R" 2>&1 | tee verification/statistical-replay/calibration.log
+          if command -v sha256sum >/dev/null 2>&1; then
+            (cd candidate && sha256sum -c SHA256SUMS)
+          else
+            (cd candidate && shasum -a 256 -c SHA256SUMS)
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

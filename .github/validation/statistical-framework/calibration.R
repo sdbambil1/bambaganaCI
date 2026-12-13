@@ -2,7 +2,9 @@ library(bambaganaCI)
 out <- commandArgs(TRUE)[1L]
 pgrid <- seq(.001,.999,.001)
 sizes <- c(1L,5L,10L,20L,50L,100L)
-M <- 1200L; B <- 999L
+mode <- match.arg(Sys.getenv("BAMBAGANACI_REPLAY_MODE", "full"), c("full", "smoke"))
+M <- if (mode == "full") 1200L else 60L
+B <- if (mode == "full") 999L else 399L
 half <- function(v) c(v$lower,v$upper)
 lohi <- function(p,n,method){
   x<-sapply(0:n,function(i) half(proportion_ci(i,n,method=method)))
@@ -68,7 +70,12 @@ valid_cores<-parallel::detectCores(logical=TRUE)
 quota<-if(file.exists("/sys/fs/cgroup/cpu.max")) scan("/sys/fs/cgroup/cpu.max",what="",quiet=TRUE) else NULL
 effective<-if(length(quota)==2&&quota[1]!="max")max(1,ceiling(as.numeric(quota[1])/as.numeric(quota[2]))) else valid_cores
 cores<-min(length(models),max(1,if(is.finite(effective))effective else 1))
-data<-do.call(rbind,parallel::mclapply(seq_along(models),cover_one,mc.cores=cores,mc.set.seed=FALSE))
+serial <- .Platform$OS.type == "windows" ||
+  identical(Sys.getenv("BAMBAGANACI_REPLAY_SERIAL"), "1") || cores == 1L
+results <- if (serial) lapply(seq_along(models), cover_one) else
+  parallel::mclapply(seq_along(models), cover_one, mc.cores = cores, mc.set.seed = FALSE)
+stopifnot(all(vapply(results, is.data.frame, logical(1L))))
+data<-do.call(rbind, results)
 write.csv(data,file.path(out,"bootstrap-trials.csv"),row.names=FALSE)
 summary<-do.call(rbind,lapply(split(data,list(data$model,data$method)),function(z){
   k<-sum(!is.na(z$covered)); n<-nrow(z); s<-sum(z$covered,na.rm=TRUE)
@@ -84,7 +91,12 @@ paired<-do.call(rbind,lapply(split(data,data$model),function(z){
   data.frame(model=z$model[1],BCa_minus_t=mean(delta),paired_MCSE=sd(delta)/sqrt(length(delta)))
 })); write.csv(paired,file.path(out,"bootstrap-paired.csv"),row.names=FALSE);print(paired,row.names=FALSE)
 assign(".Random.seed",seeds[[4]],envir=.GlobalEnv)
-N <- 6000L; n1<-8L; n2<-30L
+N <- if (mode == "full") 6000L else 600L
+n1<-8L; n2<-30L
+write.csv(data.frame(mode=mode, outer_replicates=M, bootstrap_resamples=B,
+                     unequal_groups_replicates=N, workers=if(serial) 1L else cores),
+          file.path(out,"replay-settings.csv"), row.names=FALSE)
+if (mode == "smoke") stopifnot(!any(nzchar(data$error)))
 x<-matrix(rnorm(n1*N,sd=3), nrow=n1); y<-matrix(rnorm(n2*N),nrow=n2)
 diff<-colMeans(x)-colMeans(y)
 col_var<-function(x) colSums(sweep(x,2,colMeans(x),"-")^2)/(nrow(x)-1)

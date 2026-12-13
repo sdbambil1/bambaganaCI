@@ -96,7 +96,17 @@ R_LIBS_USER="$audit_dir/lib" Rscript .github/validation/statistical-framework/ca
 The output includes the complete coverage grid, Monte Carlo replication
 records, paired comparisons, error and warning counts, and starting RNG
 states. The scripts require only the installed package and its existing boot
-dependency. The experimental settings are fixed in the scripts.
+dependency. The full experimental settings are fixed in the scripts.
+The calibration script uses a serial path on Windows, with the same
+scenario-specific RNG streams. Set `BAMBAGANACI_REPLAY_SERIAL=1` to use the
+serial path on another platform.
+
+The exact-candidate workflow runs the 40 reference checks and a shorter
+calibration replay against an installation of the checked archive. The
+short replay uses 60 datasets per bootstrap setting and 399 resamples per
+dataset, so its estimated coverage is not comparable in precision with
+the full run. It retains the exact binomial enumeration and records its
+settings and outputs separately. It does not replace the results above.
 
 ## Teaching references
 
@@ -109,6 +119,24 @@ dependency. The experimental settings are fixed in the scripts.
   [power](https://chikuang.github.io/course/stat8678/part2_7_power.html)
   and [two-sample design](https://chikuang.github.io/course/stat8678/part2_8_2sample_t.html).
 - Chi-Kuang Yeh, [Topics of Statistical Learning: inference after selection](https://chikuang.github.io/teaching/statistical-learning/chapters/11-selective-inference.html).
+
+## Software verification patterns
+
+The [STAT 8670 package rubric](https://chikuang.github.io/teaching/2026F_stat8670/Project-Package.html)
+asks for reference, edge and invalid-input checks and for evidence tied to
+the installed version. The reduced-model examples in
+[SLSEdesign](https://chikuang.github.io/SLSEdesign/) and the quantitative checks in
+[gtDesign](https://github.com/chikuang/gtDesign#example-equivalence-theorem-check-d-opt)
+motivate testing identities, including the equality of the two-group F
+statistic and the squared pooled t statistic. These are checks of the
+existing methods, not additional methods.
+
+The [FTSgof vignette](https://cran.r-project.org/web/packages/FTSgof/vignettes/FTSgof.html)
+labels the target of each test. Here the display distinguishes sign,
+rank and variance inference, and the checked paired binary analysis
+shows its conditional null and states that no difference interval is
+returned. The seeded workflow in [rtForecastEval](https://github.com/chikuang/rtForecastEval#readme)
+motivates retaining the replay inputs, settings and output together.
 
 ## Package-wide teaching traceability
 
