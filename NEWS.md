@@ -2,6 +2,7 @@
 
 ## 0.3.8
 
+- Added Shudeshna Nandy to the package author list.
 - Added a checked workflow for data frames and CSV files, with declared column roles and participant matching by ID and occasion.
 - Flagged sparse expected counts before users select the legacy two-proportion interval. Reported missing visits and missing outcomes separately in paired-data audits.
 - Recognised default and declared CSV missing codes without silently changing declared categories or accepting missing participant IDs. Kept missing-value rules in the audit.

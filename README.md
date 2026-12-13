@@ -36,11 +36,19 @@ fit$audit[c("read", "used", "excluded", "n", "contrast",
 
 Using four complete pairs, the estimated change was **2.50 points** (95% t interval: **0.45 to 4.55**). The interval uses one difference per participant and assumes independent participants and normally distributed differences for exact small-sample inference. It does not establish that the lesson caused the change.
 
-If a visit or outcome is missing, the check stops by default. When a complete-pair analysis is appropriate, set `missing = "omit"`. The audit distinguishes participants missing a visit from those with records at both visits but a missing outcome. CSV blanks and `NA` are recognised by default. If your file uses another missing-value code, declare it with `bambagana_read(csv, na_strings = c("NA", "MISSING"))`. See the [worked vignette](vignettes/checked-analysis.Rmd) for examples of comparing intervals and assessing sensitivity to an inclusion rule.
+### If the check finds a missing follow-up
+
+In the example above, replace `"04,after,84"` with `"04,after,NA"` and rerun it. The check stops and tells you that one participant has both visit records but is missing a score.
+
+If a complete-pair analysis is appropriate, add `missing = "omit"` to the `bambagana_check()` call and rerun. You should see **3 pairs used**, with **6 of the 8 rows used**. Both rows for participant 04 are left out. The audit's `excluded_pairs` counts participants; `exclusion_counts` counts rows. If the follow-up row is absent altogether, just one observed row is left out.
+
+CSV blanks and `NA` are recognised by default. If your file uses another code, declare it in `bambagana_read()`, for example `bambagana_read(csv, na_strings = c("NA", "MISSING"))`. The [worked vignette](vignettes/checked-analysis.Rmd) shows how to compare intervals and assess sensitivity to an inclusion rule.
 
 ## Install
 
-**v0.3.8 is a review candidate, not a published release.** To try the checked workflow from the draft branch:
+If you don’t already have `remotes`, first run `install.packages("remotes")`.
+
+**v0.3.8 is a review candidate, not a published release.** Install it from the draft branch to run the worked example above. If another version is loaded, restart your R session before running the example.
 
 ```r
 remotes::install_github("sdbambil1/bambaganaCI", ref = "consolidated-inference", upgrade = "never")
@@ -60,6 +68,7 @@ The task menu and direct functions remain available. For example, `bambagana("co
 bambagana("methods")         # Common tasks and example calls
 bambagana("all functions")   # The original 40 statistical functions and their arguments
 ?bambagana                  # Interface, inputs and return values
+vignette("checked-analysis", package = "bambaganaCI") # Walk through the checked workflow
 ```
 
 Use `display = FALSE` to save a result without its informational summary. Warnings and errors remain visible. The checked workflow does not cover complex survey data, clustered samples or general repeated measures.
@@ -86,6 +95,6 @@ The [v0.3.7 GitHub release](https://github.com/sdbambil1/bambaganaCI/releases/ta
 
 ## Authors and license
 
-Silas Bambil and Yasmeen Babagana contributed equally to the original project. The package is released under the [MIT License](LICENSE.md).
+The package authors are Silas Bambil, Yasmeen Babagana and Shudeshna Nandy. Silas and Yasmeen contributed equally to the original project. To cite this version, run `citation("bambaganaCI")`. The package is released under the [MIT License](LICENSE.md).
 
 ChatGPT assisted with code development, troubleshooting, testing and documentation. The authors remain responsible for the software and its statistical claims.

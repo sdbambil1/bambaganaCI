@@ -3,7 +3,8 @@ Title: Confidence Intervals and Classical Statistical Inference
 Version: 0.3.8
 Authors@R: c(
     person("Silas", "Bambil", , "sdbambil98@gmail.com", role = c("aut", "cre", "cph")),
-    person("Yasmeen", "Babagana", email = "ybabagana1@student.gsu.edu", role = c("aut", "cph"))
+    person("Yasmeen", "Babagana", email = "ybabagana1@student.gsu.edu", role = c("aut", "cph")),
+    person("Shudeshna", "Nandy", role = "aut")
   )
 Description: Provides a common interface for descriptive statistics,
     confidence intervals, hypothesis tests, association measures, linear-model

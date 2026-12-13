@@ -14,6 +14,8 @@ author-approved source archive before sending these comments.
 
 ## Changes since the original submission
 
+Added Shudeshna Nandy to the package author list. The maintainer is unchanged.
+
 The package retains the vector, count and formula interfaces. The new
 data-frame and CSV workflow checks a declared study design, including
 ID-matched pairs and missing-value rules. Results include a numerical table
