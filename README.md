@@ -151,6 +151,9 @@ Follow a function link to see its arguments and assumptions. In R, run `bambagan
 | [Help](man/) · [R source](R/) · [Tests](tests/testthat/) | Function reference, implementation and verification |
 | [NEWS](NEWS.md) · [CRAN check record](cran-comments.md) · [Report an issue](https://github.com/sdbambil1/bambaganaCI/issues/new) | Changes, candidate checks and bug reports |
 
-Authors: Silas Bambil, Yasmeen Babagana and Shudeshna Nandy. Silas and Yasmeen contributed equally to the [original project](Project_Report_Bambil_Babagana.pdf). Use `citation("bambaganaCI")` for the package citation. [MIT licence](LICENSE.md).
+bambaganaCI was developed by Silas Bambil, Yasmeen Babagana and Shudeshna Nandy.
 
-ChatGPT assisted with code development, testing and documentation. The authors remain responsible for the software and its statistical claims.
+**AI assistance:** The authors provided the mathematical and statistical framework. ChatGPT assisted with the R implementation.
+
+**Citation:** Run `citation("bambaganaCI")` in R.  
+**Licence:** [MIT](LICENSE.md).
