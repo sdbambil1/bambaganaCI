@@ -526,12 +526,73 @@ bambagana_analyse <- function(checked, method, conf = 0.95, alpha = NULL,
   structure(list(table = tbl, audit = audit, result = raw), class = "bambagana_analysis")
 }
 
+.bc_workflow_display <- function(x) {
+  a <- x$audit
+  labels <- c(t = "Student t", percentile = "Percentile", basic = "Basic",
+    normal = "Normal", bca = "BCa", welch = "Welch t", pooled = "Pooled t",
+    paired_t = "Paired t", wilson = "Wilson", exact = "Exact binomial",
+    newcombe = "Newcombe", legacy = "Normal approx.", exact_mcnemar = "Exact McNemar")
+  target <- switch(a$design,
+    one_mean = paste("Mean of", a$columns$outcome),
+    independent_means = paste("Difference in mean", a$columns$outcome),
+    paired_mean = paste("Mean change in", a$columns$outcome),
+    one_proportion = paste("Proportion for event", a$event),
+    independent_proportions = paste("Difference in proportions for event", a$event),
+    paired_proportion = paste("Change in proportion for event", a$event))
+  n <- unname(a$n)
+  sample <- if ("pairs" %in% names(a$n)) {
+    paste(n, if (n == 1L) "pair" else "pairs")
+  } else if (length(n) == 2L) {
+    paste(paste0(a$group_order, ": n = ", n), collapse = "; ")
+  } else paste(n, if (n == 1L) "observation" else "observations")
+  proportions <- a$design %in% c("one_proportion", "independent_proportions", "paired_proportion")
+  list(target = target, sample = sample, contrast = a$contrast,
+    labels = unname(labels[x$table$method]), proportions = proportions,
+    level = if (!is.null(a$confidence_level))
+      paste0(format(100 * a$confidence_level, trim = TRUE), "%"))
+}
+
 #' @export
 print.bambagana_analysis <- function(x, ...) {
-  print(x$table, ...)
-  if (!is.null(x$audit$test_null)) {
-    cat("Null hypothesis: ", x$audit$test_null, ".\n", sep = "")
-    cat("No confidence interval for the paired proportion difference is calculated.\n")
+  t <- x$table
+  a <- x$audit
+  d <- .bc_workflow_display(x)
+  say <- function(s) writeLines(strwrap(s, width = max(20L, getOption("width"))))
+  say(d$target)
+  if (!is.null(d$contrast)) say(paste0("Contrast: ", d$contrast))
+  say(paste0("Sample: ", d$sample))
+  binary <- !is.null(a$test_null)
+  dots <- list(...)
+  if (binary) {
+    digits <- if (is.null(dots$digits)) 4L else dots$digits
+    number <- function(value) format(value, trim = TRUE, digits = digits)
+    say(paste0("Observed change: ", number(100 * t$estimate), " percentage points"))
+    say(paste0("Switches: ", t$switched_to_event, " to the event, ",
+      t$switched_from_event, " away (", t$discordant_pairs, " discordant pairs)"))
+    say(paste0("Null hypothesis: ", a$test_null, "."))
+    if (t$status == "tested") {
+      say(paste0("P-value: ", number(t$p.value), " (exact McNemar test)"))
+      if (!is.na(t$decision))
+        say(paste0("At alpha = ", number(t$threshold), ": ", t$decision, " the null hypothesis."))
+      else say("No significance threshold supplied; no test decision given.")
+    } else say("No discordant pairs; no informative test or decision.")
+    say("No confidence interval for the paired proportion difference is calculated.")
+  } else {
+    scale <- if (d$proportions) 100 else 1
+    unit <- if (d$proportions) {
+      if (is.null(d$contrast)) "%" else "percentage points"
+    } else a$units
+    say(paste0(d$level, " confidence ", if (nrow(t) == 1L) "interval" else "intervals",
+      " (", unit, ")"))
+    shown <- data.frame(Method = d$labels, Estimate = t$estimate * scale,
+      Lower = t$lower * scale, Upper = t$upper * scale)
+    if (length(dots) == 0L || (!is.null(names(dots)) && all(nzchar(names(dots))))) {
+      if (!("digits" %in% names(dots))) dots$digits <- 4L
+      if (!("row.names" %in% names(dots))) dots$row.names <- FALSE
+    }
+    do.call(print, c(list(shown), dots))
+    if (nrow(t) == 1L) say(paste0("Assumptions: ", a$method_assumptions[[1L]]))
+    else say("See $audit$method_assumptions for the assumptions of each method.")
   }
   invisible(x)
 }
@@ -545,6 +606,14 @@ plot.bambagana_analysis <- function(x, ..., xlab = x$audit$units, ylab = "", xli
   if (any(c("type", "yaxt") %in% names(dots)))
     stop("The interval plot controls type and yaxt; use xlab, ylab or xlim to customise the axes.",
          call. = FALSE)
+  d <- .bc_workflow_display(x)
+  if (missing(xlab)) {
+    xlab <- if (!d$proportions) x$audit$columns$outcome else
+      if (is.null(d$contrast)) "Proportion" else "Difference in proportions"
+  }
+  main <- if ("main" %in% names(dots)) dots$main else d$target
+  dots$main <- NULL
+  has_ylim <- "ylim" %in% names(dots)
   k <- rev(seq_len(nrow(t)))
   limits <- if (is.null(xlim)) range(c(t$lower, t$upper, t$estimate)) else xlim
   if (!is.numeric(limits) || is.complex(limits) || length(limits) != 2L ||
@@ -555,13 +624,72 @@ plot.bambagana_analysis <- function(x, ..., xlab = x$audit$units, ylab = "", xli
     if (!all(is.finite(limits + c(-pad, pad)))) stop("Plot range overflow.", call. = FALSE)
     limits <- limits + c(-pad, pad)
   }
-  old <- graphics::par(mar = c(5.1, 7.1, 2.1, 1.1))
+  if (!has_ylim) dots$ylim <- c(0.5, nrow(t) + 0.5)
+  size <- graphics::par("fin")
+  compact <- size[1L] < 4 || size[2L] < 2.8
+  label_cex <- if (compact) 0.73 else 0.9
+  left <- max(graphics::strwidth(d$labels, units = "inches", cex = label_cex)) +
+    if (length(ylab) && any(nzchar(as.character(ylab)))) 0.40 else 0.16
+  stacked <- compact && length(x$audit$n) == 2L
+  bottom <- if (compact) 0.48 else 0.61
+  top <- if (stacked) 0.63 else if (compact) 0.49 else 0.63
+  right <- 0.12
+  if (size[1L] - left - right < 0.6 ||
+      size[2L] - bottom - top < max(0.36, 0.145 * nrow(t))) {
+    stop("Plot pane is too small to label every interval; enlarge it or use the result table.",
+      call. = FALSE)
+  }
+  old <- graphics::par(c("mar", "mgp", "tcl"))
   on.exit(graphics::par(old), add = TRUE)
-  graphics::plot(t$estimate, k, type = "n", xlim = limits,
-    xlab = xlab, ylab = ylab, yaxt = "n", ...)
-  graphics::axis(2, at = k, labels = t$method, las = 1)
+  graphics::par(mai = c(bottom, left, top, right), mgp = c(1.5, 0.53, 0),
+    tcl = -0.25)
+  if (!("cex.axis" %in% names(dots))) dots$cex.axis <- label_cex
+  do.call(graphics::plot, c(list(x = t$estimate, y = k, type = "n", xlim = limits,
+    main = "", xlab = "", ylab = "", yaxt = "n"), dots))
+  usr <- graphics::par("usr")
+  if (!is.null(d$contrast) && !graphics::par("xlog") &&
+      min(usr[1:2]) <= 0 && max(usr[1:2]) >= 0)
+    graphics::abline(v = 0, lty = 2, col = "grey55")
+  graphics::axis(2, at = k, labels = d$labels, las = 1, cex.axis = label_cex,
+    gap.axis = -1)
   graphics::segments(t$lower, k, t$upper, k)
-  graphics::points(t$estimate, k, pch = 19)
+  cap <- min(0.075, abs(diff(usr[3:4])) * 0.045 / graphics::par("pin")[2L])
+  graphics::segments(t$lower, k - cap, t$lower, k + cap)
+  graphics::segments(t$upper, k - cap, t$upper, k + cap)
+  graphics::points(t$estimate, k, pch = 19, cex = if (compact) 0.72 else 0.9)
+  # Fit explanatory text to the device, not just the plotting region.
+  annotate <- function(label, side, line, cex, font = 1, margin = 0.16) {
+    if (length(label) == 0L) return(invisible(NULL))
+    hint <- max(graphics::strwidth(label, units = "inches", cex = cex, font = font))
+    available <- size[if (side %in% c(1L, 3L)) 1L else 2L] - margin
+    if (is.finite(hint) && hint > available) {
+      if (cex * available / hint < 0.66 && is.character(label) && length(label) == 1L) {
+        label <- substr(label, 1L, max(4L, floor(nchar(label) * available / hint * cex / 0.66)))
+        while (nchar(label) > 4L &&
+               graphics::strwidth(paste0(label, "..."), units = "inches",
+                 cex = 0.66, font = font) > available)
+          label <- substr(label, 1L, nchar(label) - 1L)
+        label <- paste0(label, "...")
+        cex <- 0.66
+      } else cex <- cex * available / hint
+    }
+    graphics::mtext(label, side = side, line = line, outer = FALSE,
+      at = if (side %in% c(1L, 3L)) {
+        graphics::grconvertX(0.5, from = "nfc", to = "user")
+      } else NA_real_,
+      font = font, cex = cex)
+  }
+  annotate(main, 3L, if (stacked) 2.12 else if (compact) 1.35 else 1.6,
+    if (compact) 0.83 else 1.08, font = 2)
+  subtitle <- if (stacked) {
+    annotate(d$contrast, 3L, 1.20, 0.73)
+    paste0(d$level, " CI | n = ", paste(unname(x$audit$n), collapse = " and "))
+  } else paste0(d$level, " CI",
+    if (!is.null(d$contrast)) paste0(" | ", d$contrast),
+    " | ", d$sample)
+  annotate(subtitle, 3L, 0.28, if (compact) 0.72 else 0.85)
+  annotate(xlab, 1L, if (compact) 1.25 else 1.68, if (compact) 0.75 else 0.95)
+  annotate(ylab, 2L, if (compact) 3 else 3.5, label_cex)
   invisible(x)
 }
 

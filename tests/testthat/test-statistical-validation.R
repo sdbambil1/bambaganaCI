@@ -101,7 +101,7 @@ test_that("paired binary results print their null without implying a risk-differ
                        event = "yes", non_event = "no")
   result <- bambagana_analyse(q, method = "exact_mcnemar")
   text <- paste(capture.output(print(result)), collapse = "\n")
-  expect_match(text, "equally likely among discordant pairs", fixed = TRUE)
+  expect_match(gsub("[[:space:]]+", " ", text), "equally likely among discordant pairs", fixed = TRUE)
   expect_match(text, "No confidence interval for the paired proportion difference", fixed = TRUE)
   expect_true(all(is.na(result$table$lower)))
   expect_true(all(is.na(result$table$upper)))

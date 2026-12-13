@@ -230,7 +230,16 @@ ols_coef_ci(model)
 at_20 <- data.frame(speed = 20)
 mean_interval <- ols_predict_ci(model, at_20, interval = "confidence")
 individual_interval <- ols_predict_ci(model, at_20, interval = "prediction")
-rbind(average = mean_interval[1, ], one_car = individual_interval[1, ])
+intervals <- rbind(mean_interval[1, ], individual_interval[1, ])
+display <- data.frame(
+  Quantity = c("Mean stopping distance (95% CI)",
+               "One car (95% prediction interval)"),
+  "Fitted (ft)" = intervals[, "fit"],
+  "Lower (ft)" = intervals[, "lwr"],
+  "Upper (ft)" = intervals[, "upr"],
+  check.names = FALSE
+)
+print(display, digits = 4, row.names = FALSE)
 ```
 
 The two rows have the same fitted value. The first interval concerns the

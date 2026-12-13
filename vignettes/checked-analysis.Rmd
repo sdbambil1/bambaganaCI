@@ -32,7 +32,7 @@ checked_scores <- bambagana_check(data, design = 'paired_mean', outcome = 'score
   id = 'participant', time = 'visit', occasions = c('before', 'after'))
 checked_scores$methods
 fit <- bambagana_analyse(checked_scores, method = 'paired_t')
-fit$table
+fit
 fit$audit[c('read', 'excluded', 'used', 'n', 'contrast',
   'excluded_pairs', 'exclusion_counts')]
 ```
@@ -65,7 +65,7 @@ restricted <- bambagana_check(data, 'paired_mean', 'score',
   id = 'participant', time = 'visit', occasions = c('before', 'after'),
   include = keep, inclusion_rule = 'Exclude the flagged pair')
 sensitivity <- bambagana_sensitivity(checked_scores, restricted, 'paired_t')
-sensitivity$table
+sensitivity$table[c("analysis", "rows_used", "estimate", "lower", "upper")]
 sensitivity$change
 sensitivity$retained_rows
 ```
@@ -96,7 +96,7 @@ checked <- bambagana_check(outcomes, design = 'independent_proportions',
   event = 'yes', non_event = 'no')
 checked$methods
 fit <- bambagana_analyse(checked, 'newcombe')
-fit$table
+fit
 ```
 
 The eligibility table flags the legacy normal approximation because at least
@@ -112,16 +112,17 @@ observations <- data.frame(score = c(1, 2, 3, 4, 6, 10, 13, 15, 18, 27))
 checked <- bambagana_check(observations, 'one_mean', 'score')
 comparison <- bambagana_analyse(checked, 't',
   compare = c('percentile', 'basic'), B = 2000, seed = 1998)
-comparison$table
-plot(comparison)
+comparison
+plot(comparison, xlab = "Score points")
 ```
 
 The bootstrap methods share resamples. The t interval uses no resampling.
 The named list `comparison$result` contains the result for each method.
 With the same data and seed, adding a method leaves the existing results
-unchanged. The plot uses the stored limits. To change the axis label, use
-`plot(comparison, xlab = "Score points")`. Comparing widths on one sample
-does not establish which method has better coverage.
+unchanged. Each dot is an estimate and each horizontal line gives the stored
+confidence limits. Widen the plot pane if it cannot fit the method labels.
+Comparing widths on one sample does not establish which method has better
+coverage.
 
 ## Paired binary outcomes
 
@@ -141,7 +142,7 @@ checked_binary <- bambagana_check(binary, 'paired_proportion', 'answer',
   id = 'id', time = 'visit', occasions = c('before', 'after'),
   event = 1, non_event = 0)
 paired_binary <- bambagana_analyse(checked_binary, 'exact_mcnemar', alpha = .01)
-paired_binary$table
+paired_binary
 ```
 
 Three participants switched to the event and one switched away from it. The exact test uses those four discordant pairs. The observed change is 2/6, and the p-value is 0.625. At the declared 1% threshold, do not reject the null of equally likely switch directions.
@@ -149,7 +150,8 @@ Three participants switched to the event and one switched away from it. The exac
 
 ## Sharing results
 
-Share the result table and audit record. The audit gives column roles, counts,
+Use `fit$table` to extract the original numerical results, including proportions
+on their original scale. Share the result table with the audit record. The audit gives column roles, counts,
 the method, the contrast order, settings and any known seed. It omits raw rows
 and participant IDs. The workflow does not support survey, clustered or general
 repeated-measures designs. Check that the design and method answer the study

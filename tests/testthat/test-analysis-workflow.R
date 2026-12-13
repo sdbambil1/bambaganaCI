@@ -345,3 +345,67 @@ test_that("Newcombe bounds agree with independent score inversion across designs
     expect_equal(c(res$lower, res$upper), ref, tolerance = 1e-12)
   }
 })
+
+test_that("checked estimates print the contrast and sample without empty test fields", {
+  d <- data.frame(id = rep(1:4, 2), visit = rep(c("before", "after"), each = 4),
+    score = c(50, 60, 70, 80, 52, 61, 73, 84))
+  z <- bambagana_analyse(bambagana_check(d, "paired_mean", "score",
+    id = "id", time = "visit", occasions = c("before", "after")), "paired_t")
+  original <- serialize(z, NULL)
+  old <- options(width = 56)
+  on.exit(options(old), add = TRUE)
+  out <- capture.output(returned <- print(z))
+  expect_true(all(nchar(out, type = "width") <= 56))
+  expect_match(out[1], "Mean change in score", fixed = TRUE)
+  expect_true(any(grepl("Contrast: after minus before", out, fixed = TRUE)))
+  expect_true(any(grepl("Sample: 4 pairs", out, fixed = TRUE)))
+  expect_true(any(grepl("95% confidence interval", out, fixed = TRUE)))
+  expect_false(any(grepl("p.value|threshold|<NA>", out)))
+  expect_identical(serialize(returned, NULL), original)
+})
+
+test_that("checked proportions distinguish percent, percentage points and no test", {
+  singles <- bambagana_check(data.frame(event = c(1, 1, 0, 0, 0)),
+    "one_proportion", "event", event = 1, non_event = 0)
+  p <- bambagana_analyse(singles, "wilson")
+  expect_true(any(grepl("confidence interval (%)", capture.output(print(p)), fixed = TRUE)))
+  expect_equal(p$table$estimate, 0.4)
+  d <- data.frame(id = rep(1:4, 2), visit = rep(c("before", "after"), each = 4),
+    event = c(0, 0, 1, 1, 0, 0, 1, 1))
+  checked <- function(data) bambagana_check(data, "paired_proportion", "event",
+    id = "id", time = "visit", occasions = c("before", "after"), event = 1, non_event = 0)
+  zero <- bambagana_analyse(checked(d), "exact_mcnemar", alpha = .01)
+  before <- capture.output(print(zero))
+  expect_true(any(grepl("No discordant pairs; no informative test", before, fixed = TRUE)))
+  expect_false(any(grepl("P-value:", before, fixed = TRUE)))
+  expect_equal(zero$table$p.value, 1)
+  d$event[5] <- 1
+  z <- bambagana_analyse(checked(d), "exact_mcnemar", alpha = .01)
+  out <- capture.output(print(z))
+  expect_true(any(grepl("Observed change: 25 percentage points", out, fixed = TRUE)))
+  expect_true(any(grepl("P-value: 1", out, fixed = TRUE)))
+  expect_true(any(grepl("At alpha = 0.01: do not reject", out, fixed = TRUE)))
+  expect_equal(z$table$estimate, 0.25)
+})
+
+test_that("the compact interval plot restores graphics settings and rejects panes too small to label", {
+  values <- c(1, 2, 3, 4, 6, 10, 13, 15, 18, 27)
+  z <- bambagana_analyse(bambagana_check(data.frame(score = values), "one_mean", "score"),
+    "t", compare = c("normal", "percentile", "basic", "bca"), B = 2000, seed = 1998)
+  original <- serialize(z, NULL)
+  draw <- function(width, height, fn) {
+    file <- tempfile(fileext = ".pdf")
+    grDevices::pdf(file, width = width, height = height)
+    on.exit({ grDevices::dev.off(); unlink(file) }, add = TRUE)
+    fn()
+  }
+  draw(2.4, 1.8, function() {
+    old <- graphics::par(c("mar", "mgp", "tcl"))
+    expect_no_warning(returned <- plot(z))
+    expect_identical(graphics::par(c("mar", "mgp", "tcl")), old)
+    expect_identical(serialize(returned, NULL), original)
+  })
+  draw(1.2, 1.0, function() {
+    expect_error(plot(z), "Plot pane is too small")
+  })
+})

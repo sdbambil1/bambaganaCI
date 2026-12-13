@@ -70,6 +70,6 @@ test_that("calculation is quiet and explicit display still prints cleanly", {
   expect_equal(table$estimate, 0.4)
   expect_output(print(x), "Wilson confidence interval")
   expect_output(bambagana_show(x), "Estimate: 40%", fixed = TRUE)
-  expect_output(print(result), "confidence_level")
+  expect_output(print(result), "95% confidence interval")
   expect_equal(nrow(catalog), 40)
 })
