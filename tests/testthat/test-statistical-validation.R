@@ -106,3 +106,58 @@ test_that("paired binary results print their null without implying a risk-differ
   expect_true(all(is.na(result$table$lower)))
   expect_true(all(is.na(result$table$upper)))
 })
+
+test_that("known-sigma intervals do not silently collapse or overflow intermediates", {
+  expect_error(mean_z_ci(rep(1e16, 16), sigma = 1), "cannot be represented")
+  big <- mean_z_ci(rep(0, 16), sigma = 1e308)
+  expect_equal(c(big$lower, big$upper) / 1e308, stats::qnorm(c(.025, .975)) / 4)
+  ordinary <- mean_z_ci(rep(8, 16), sigma = 2)
+  expect_equal(c(ordinary$lower, ordinary$upper), 8 + stats::qnorm(c(.025, .975)) / 2)
+})
+
+test_that("correlation distinguishes nonconstant scales from constants", {
+  x <- c(1, 2, 4, 8, 3, 5, 6)
+  y <- c(2, 7, 5, 9, 8, 1, 4)
+  for (method in c("pearson", "spearman", "kendall")) {
+    ref <- correlation_estimate(x, y, method)
+    expect_equal(correlation_estimate(x * 1e-200, y * 1e200, method), ref)
+    expect_equal(correlation_estimate(x * 1e200, y * 1e-200, method), ref)
+    expect_error(correlation_estimate(rep(1e-200, length(x)), y, method), "constant variable")
+  }
+  ref_ci <- correlation_ci(x, y)
+  tiny <- correlation_ci(x * 1e-200, y * 1e200)
+  expect_equal(c(tiny$estimate, tiny$lower, tiny$upper),
+               c(ref_ci$estimate, ref_ci$lower, ref_ci$upper))
+  ref_test <- correlation_test(x, y)
+  scaled <- correlation_test(x * 1e200, y * 1e-200)
+  expect_equal(scaled$statistic, ref_test$statistic)
+  expect_equal(scaled$p.value, ref_test$p.value)
+})
+
+test_that("tied Wilcoxon inference follows the installed R version", {
+  capture_test <- function(expr) {
+    warnings <- character()
+    z <- withCallingHandlers(force(expr), warning = function(w) {
+      warnings <<- c(warnings, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })
+    list(p = z$p.value, method = z$method, warnings = warnings)
+  }
+  x <- c(1, 2, 2, 5, 6, 7)
+  y <- c(1, 3, 3, 4, 5, 9)
+  d <- c(-3, -2, -2, 0, 0, 1, 3)
+  for (exact in list(NULL, FALSE, TRUE)) {
+    ref <- capture_test(stats::wilcox.test(x, y, exact = exact, alternative = "greater"))
+    got <- capture_test(wilcoxon_two_test(x, y, exact = exact, alternative = "greater"))
+    expect_equal(got, ref)
+    expect_equal(capture_test(wilcoxon_one_test(d, exact = exact)),
+                 capture_test(stats::wilcox.test(d, exact = exact)))
+    expect_equal(capture_test(wilcoxon_paired_test(x, y, exact = exact)),
+                 capture_test(stats::wilcox.test(x, y, paired = TRUE, exact = exact)))
+    if (grepl("exact", ref$method, ignore.case = TRUE)) {
+      ranks <- rank(c(x, y))
+      permutations <- utils::combn(ranks, length(x), FUN = sum)
+      expect_equal(got$p, mean(permutations >= sum(ranks[seq_along(x)])))
+    }
+  }
+})

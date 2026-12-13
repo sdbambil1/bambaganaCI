@@ -15,7 +15,7 @@ wilcoxon_two_test(x, y, mu = 0, alternative = "two.sided", exact = NULL)
 
 \item{alternative}{Alternative hypothesis accepted by the delegated R test.}
 
-\item{exact}{NULL for R default, or logical requesting exact rank-test calculations where supported.}
+\item{exact}{NULL uses the R default. With ties, exact calculations depend on the R version: R 4.6.0 added conditional exact inference with ties.}
 }
 \value{
 An \code{htest} with rank-sum statistic and p-value for independent groups.

@@ -120,6 +120,21 @@ settings and outputs separately. It does not replace the results above.
   and [two-sample design](https://chikuang.github.io/course/stat8678/part2_8_2sample_t.html).
 - Chi-Kuang Yeh, [Topics of Statistical Learning: inference after selection](https://chikuang.github.io/teaching/statistical-learning/chapters/11-selective-inference.html).
 
+## Scale and minimum supported R
+
+The same exact candidate is also checked on R 4.2.2, the minimum supported
+version. Wilcoxon tests with ties are checked against the installed
+version of R: [R 4.6.0 added conditional exact inference with ties](https://cran.r-project.org/bin/windows/base/NEWS.R-4.6.2patched.html).
+The tests retain the delegated default and check exact rank-sum results
+against enumerated assignments when R uses the exact calculation.
+
+Numerical checks cover a positive known-SD margin whose endpoints round to
+the same value, and Pearson correlation calculations on very small or large
+nonconstant inputs. A collapsed interval is rejected. When ordinary second
+moments cannot safely be computed on the original scale, Pearson inference
+uses affine rescaling without changing the target. Constancy is assessed
+from the values themselves; rank correlations do not require that rescaling.
+
 ## Software verification patterns
 
 The [STAT 8670 package rubric](https://chikuang.github.io/teaching/2026F_stat8670/Project-Package.html)

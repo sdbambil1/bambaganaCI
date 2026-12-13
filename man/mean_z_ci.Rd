@@ -23,6 +23,7 @@ Confidence interval for a mean with known standard deviation
 }
 \details{
 sigma must be the known population SD, not an estimated sample SD.
+Centre or rescale the data if distinct limits cannot be represented.
 }
 \examples{
 mean_z_ci(1:10, sigma = 3)
