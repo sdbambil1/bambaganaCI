@@ -52,19 +52,18 @@ The bootstrap standard error is the standard deviation of the resampled means.
 ## Compare supported methods on one sample
 
 ```{r}
-methods <- c("percentile", "basic", "normal", "bca")
-comparison <- lapply(methods, function(method) {
-  set.seed(1998)
-  as.data.frame(bootstrap_mean_ci(x, B = 2000, method = method))
-})
-do.call(rbind, comparison)
+set.seed(1998)
+compare_mean_ci(x, B = 2000,
+                methods = c("t", "percentile", "basic", "normal", "bca"))
 ```
 
 The percentile interval uses type-7 quantiles. The basic interval reflects
 those quantiles about the sample mean. The normal interval uses the bootstrap
 standard error and an estimate of bias. BCa uses the interpolation in
 `boot::boot.ci()`. Intervals from one sample cannot establish which method has
-better coverage.
+better coverage. The bootstrap methods in this call use the same resamples.
+The t interval uses no resampling. Reusing a seed across separate calls
+to different resampling routines does not ensure the draws are identical.
 
 ## Numerical protection
 

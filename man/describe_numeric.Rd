@@ -17,6 +17,7 @@ Summarise a numeric sample
 }
 \details{
 Finite real observations; sample variance uses denominator n - 1. Missing values are rejected.
+If the variance of nonconstant observations is too small to represent, rescale the data.
 }
 \examples{
 describe_numeric(1:10)

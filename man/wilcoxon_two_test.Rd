@@ -9,7 +9,7 @@ wilcoxon_two_test(x, y, mu = 0, alternative = "two.sided", exact = NULL)
 \arguments{
 \item{x}{Real numeric vector of finite observations.}
 
-\item{y}{Second real numeric vector; paired functions match observations by position.}
+\item{y}{Real numeric vector of observations from the second independent group.}
 
 \item{mu}{Hypothesised mean, location, or difference, as specified in Details.}
 

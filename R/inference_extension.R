@@ -144,6 +144,7 @@
 #' Summarise a numeric sample
 #'
 #' @details Finite real observations; sample variance uses denominator n - 1. Missing values are rejected.
+#' If the variance of nonconstant observations is too small to represent, rescale the data.
 #' @param x Real numeric vector of finite observations.
 #' @return A one-row data frame with sample size, mean, median, SD, variance, extrema and quartiles.
 #' @examples
@@ -154,6 +155,8 @@ describe_numeric <- function(x) {
   x <- .bc_vector(x, "x")
   v <- stats::var(x); s <- stats::sd(x)
   if (any(!is.finite(c(mean(x), v, s)))) stop("Summary overflow; rescale your data.")
+  if (v == 0 && any(x != x[1L]))
+    stop("Sample variance underflow; rescale your data.", call. = FALSE)
   data.frame(n = length(x), mean = mean(x), median = stats::median(x),
     sd = s, variance = v, minimum = min(x), maximum = max(x),
     q1 = unname(stats::quantile(x, .25)), q3 = unname(stats::quantile(x, .75)))
@@ -347,7 +350,7 @@ proportion_ci <- function(successes, trials, conf = 0.95, method = c("wilson", "
 #' small groups, strong skew or outliers can make either t interval unreliable.
 #' Pooled t inference is exact under normal sampling with equal positive variances.
 #' @param x Real numeric vector of finite observations.
-#' @param y Second real numeric vector; paired functions match observations by position.
+#' @param y Real numeric vector of observations from the second independent group.
 #' @param conf Confidence level strictly between zero and one.
 #' @param var_equal Logical; assume equal variances for pooled t inference.
 #' @return A one-row `bambagana_interval` table for mean(x) minus mean(y), with both group sizes in its display context.
@@ -446,7 +449,7 @@ proportion_difference_ci <- function(successes1, trials1, successes2, trials2,
 #'
 #' @details Variance(x) divided by variance(y); exact F inference under independent normal sampling.
 #' @param x Real numeric vector of finite observations.
-#' @param y Second real numeric vector; paired functions match observations by position.
+#' @param y Real numeric vector of observations from the second independent group.
 #' @param conf Confidence level strictly between zero and one.
 #' @return A one-row `bambagana_interval` table for variance(x) divided by variance(y).
 #' Columns include `estimate`, `lower`, `upper`, `conf`, `method` and
@@ -514,7 +517,7 @@ paired_mean_test <- function(x, y, mu = 0, alternative = "two.sided", conf = 0.9
 #' groups, strong skew or outliers can make the t approximation unreliable.
 #' The pooled test is exact for normal groups with equal positive variances.
 #' @param x Real numeric vector of finite observations.
-#' @param y Second real numeric vector; paired functions match observations by position.
+#' @param y Real numeric vector of observations from the second independent group.
 #' @param mu Hypothesised mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param conf Confidence level strictly between zero and one.
@@ -604,7 +607,7 @@ variance_test <- function(x, sigma2 = 1, alternative = c("two.sided", "less", "g
 #'
 #' @details Exact F test for a variance ratio under independent normal groups with positive variances.
 #' @param x Real numeric vector of finite observations.
-#' @param y Second real numeric vector; paired functions match observations by position.
+#' @param y Real numeric vector of observations from the second independent group.
 #' @param ratio Positive null variance ratio.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param conf Confidence level strictly between zero and one.
@@ -715,7 +718,7 @@ wilcoxon_one_test <- function(x, mu = 0, alternative = "two.sided", exact = NULL
 #'
 #' @details Rank-sum test for independent groups. A location-shift or median interpretation requires additional distributional assumptions, such as common shape.
 #' @param x Real numeric vector of finite observations.
-#' @param y Second real numeric vector; paired functions match observations by position.
+#' @param y Real numeric vector of observations from the second independent group.
 #' @param mu Hypothesised mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param exact NULL for R default, or logical requesting exact rank-test calculations where supported.

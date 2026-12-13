@@ -72,7 +72,10 @@ sensitivity$retained_rows
 
 Both analyses use the same data source, method and contrast. The comparison
 reports the number of rows used in both analyses without giving IDs or row
-positions.
+positions. Report the planned analysis and any alternatives you examined.
+If the results led you to choose an exclusion rule or method, label that
+choice exploratory. The reported intervals and p-values do not adjust for
+a search across rules or methods.
 
 
 ## Independent binary outcomes
@@ -80,7 +83,10 @@ positions.
 Specify the event and non-event labels and the order of the groups. The
 contrast is the first group minus the second. Newcombe's score method gives
 an approximate interval for the difference between two independent binomial
-probabilities. It does not apply to paired data.
+probabilities. It does not apply to paired data. In very small groups,
+especially with probabilities near zero or one, coverage can fall below
+the nominal level. Eligibility means the interval can be calculated,
+not that its coverage is exact.
 
 ```{r}
 outcomes <- data.frame(group = rep(c('A', 'B'), c(20, 20)),

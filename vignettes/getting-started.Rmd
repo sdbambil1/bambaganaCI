@@ -133,6 +133,15 @@ For a 90% interval, rerun the calculation with `conf = 0.90`.
 proportion_ci(40, 100, conf = 0.90)
 ```
 
+With zero events in ten trials, both intervals still allow nonzero
+population probabilities. Wilson coverage is approximate. Clopper–Pearson
+has at least the nominal coverage under the binomial model.
+
+```{r}
+proportion_ci(0, 10, method = "wilson")
+proportion_ci(0, 10, method = "exact")
+```
+
 ## Compare two independent groups
 
 The example uses two independent groups.
@@ -210,20 +219,55 @@ Pairing must follow the data collection design.
 
 ## Fit a linear model
 
-The example fits a linear model to R's `mtcars` data. The fit alone cannot
-establish causal effects or verify the model assumptions.
+Use R's `cars` data to estimate stopping distance at 20 mph. The response
+is in feet. The fit alone cannot establish causation or verify its
+assumptions. The historical data serve as an example, not as a prediction
+of braking distances for modern cars.
 
 ```{r}
-model <- ols_fit(mpg ~ wt + hp, data = mtcars)
+model <- ols_fit(dist ~ speed, data = datasets::cars)
 ols_coef_ci(model)
-ols_predict_ci(model, data.frame(wt = 3, hp = 150), interval = "confidence")
-ols_predict_ci(model, data.frame(wt = 3, hp = 150), interval = "prediction")
+at_20 <- data.frame(speed = 20)
+mean_interval <- ols_predict_ci(model, at_20, interval = "confidence")
+individual_interval <- ols_predict_ci(model, at_20, interval = "prediction")
+rbind(average = mean_interval[1, ], one_car = individual_interval[1, ])
 ```
 
-A confidence interval concerns the mean response at those predictor values.
-A prediction interval concerns a future individual response. These are classical
-OLS calculations, not heteroscedasticity-robust or clustered inference. Their
-assumptions require review for the intended application.
+The two rows have the same fitted value. The first interval concerns the
+mean stopping distance at this speed. The second concerns one new
+observation under the same model and includes its own variation. These are
+pointwise classical intervals, not simultaneous bands or intervals that
+allow for clustering or unequal error variances.
+
+```{r fig.width=5, fig.height=4}
+plot(model, which = 1)
+plot(model, which = 2)
+head(sort(stats::cooks.distance(model), decreasing = TRUE), 3)
+```
+
+Use the residual-versus-fitted plot to look for curvature and changes in
+spread, and the Q–Q plot to assess whether normal errors are plausible.
+Cook's distances flag observations to investigate, not rows to delete.
+Assess independence from the study design; plots alone cannot establish it.
+
+## Compare several group means
+
+With R's `PlantGrowth` data, the one-way ANOVA assesses equality of the
+three mean dry weights. Tukey's method compares the three pairs of means
+with simultaneous intervals.
+
+```{r}
+plants <- datasets::PlantGrowth
+fit <- anova_oneway(plants$weight, plants$group)
+summary(fit)
+anova_tukey(fit)$group
+```
+
+Treatment 2 has a higher estimated mean than treatment 1, and their
+simultaneous interval excludes zero. Both comparisons with the control
+include zero. The overall F test does not say which means differ. For
+exact one-way F inference, assume independent observations, normal errors
+and a common positive variance.
 
 ## Plan a sample size
 
@@ -235,6 +279,21 @@ This plans a one-sample t test to detect a difference of 0.5 units under a
 normal-model SD of 1. The result reports the required whole-number sample size and the power
 under the planning model. For `type = "two.sample"`, the returned size is **per group**, with equal
 sizes and variances assumed. For `type = "paired"`, `sd` is the SD of pair differences.
+
+For a paired study, use a planned effect in the original measurement units
+and the standard deviation of the **within-pair differences**, not the
+standard deviation of either visit. Here is how the required number of
+complete pairs changes if a meaningful difference is five points but the
+planning SD is uncertain:
+
+```{r}
+do.call(rbind, lapply(c(8, 10, 12), function(planning_sd) {
+  sample_size_mean(delta = 5, sd = planning_sd, type = "paired")
+}))
+```
+
+These sizes assume the planning model. Allow separately for participants
+who may not complete both measurements.
 
 ## Find all functions and help
 

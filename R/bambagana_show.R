@@ -93,9 +93,20 @@ bambagana_show <- function(result, details = FALSE,
     return(invisible(print.bambagana_interval(result, digits)))
   }
 
+  is_aov <- inherits(result, "aov")
+  is_one_way <- FALSE
+  if (is_aov) {
+    trm <- stats::terms(result)
+    classes <- attr(trm, "dataClasses", exact = TRUE)
+    is_one_way <- length(attr(trm, "term.labels", exact = TRUE)) == 1L &&
+      isTRUE(attr(trm, "intercept", exact = TRUE) == 1L) &&
+      length(classes) == 2L &&
+      classes[[2L]] %in% c("factor", "ordered", "character", "logical")
+  }
+
   if (is.null(title)) {
-    title <- if (inherits(result, "aov")) {
-      "One-way ANOVA"
+    title <- if (is_aov) {
+      if (is_one_way) "One-way ANOVA" else "Analysis of variance by model term"
     } else if (inherits(result, "lm")) {
       "Linear regression"
     } else if (inherits(result, "htest")) {
@@ -160,6 +171,11 @@ bambagana_show <- function(result, details = FALSE,
     )
 
     .bc_show_table(values)
+
+    if (!is_one_way) {
+      cat("\nThe table reports tests by model term, not a one-way comparison of means.\n")
+      return(invisible(result))
+    }
 
     p <- tab[["Pr(>F)"]][1L]
 
