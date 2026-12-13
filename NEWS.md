@@ -1,5 +1,14 @@
 # bambaganaCI release notes
 
+## 0.3.9
+
+- Show the quantity estimated, sample size, confidence level and contrast direction in checked summaries. The underlying numerical tables, return classes and interfaces are unchanged.
+- Label interval plots with the confidence level and sample size. Keep method labels visible in smaller panes and mark zero on difference plots when it is in view.
+- Report general ANOVA results by term. Reserve the one-way group comparison for a genuine one-factor fit.
+- Detect unrepresentable interval limits and variance underflow. Rescale extreme finite values when needed for Pearson correlation. Check tied Wilcoxon results against the installed version of R.
+- Distinguish a confidence interval for a mean response from a prediction interval for one new observation. Clarify assumptions in the worked examples and help pages.
+- Set the minimum R version to 4.2.0 and cite Efron and Tibshirani's bootstrap book by ISBN.
+
 ## 0.3.8
 
 - Added Shudeshna Nandy to the package author list.

@@ -1,6 +1,6 @@
 Package: bambaganaCI
 Title: Confidence Intervals and Classical Statistical Inference
-Version: 0.3.8
+Version: 0.3.9
 Authors@R: c(
     person("Silas", "Bambil", , "sdbambil98@gmail.com", role = c("aut", "cre", "cph")),
     person("Yasmeen", "Babagana", email = "ybabagana1@student.gsu.edu", role = c("aut", "cph")),
@@ -15,8 +15,8 @@ Description: Provides an R interface for descriptive statistics, confidence
     declared study design and returns results with a record of inputs and
     exclusions.
     Bootstrap methods are described by Efron (1979)
-    <doi:10.1214/aos/1176344552> and Efron and Tibshirani (1993)
-    <doi:10.1007/978-1-4899-4541-9>.
+    <doi:10.1214/aos/1176344552> and Efron and Tibshirani
+    (1993, ISBN:978-0-412-04231-7).
     Binomial intervals follow Wilson (1927)
     <doi:10.1080/01621459.1927.10502953> and Clopper and Pearson (1934)
     <doi:10.1093/biomet/26.4.404>; see Agresti and Coull (1998)
