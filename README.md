@@ -21,17 +21,32 @@ remotes::install_github("sdbambil1/bambaganaCI", ref = "v0.3.8", upgrade = "neve
 
 ## Quick start
 
+Compare two 95% confidence intervals for mean waiting time. These 13 clinic visits are synthetic, one wait is missing, and the visits are treated as independent.
+
 ```r
 library(bambaganaCI)
 
-scores <- c(65, 72, 68, 75, 70, 78, 74, 69)
-fit <- bambagana("confidence interval", scores, display = FALSE)
-as.data.frame(fit)
+waiting <- data.frame(minutes = c(4, 5, 5, 6, 7, 7, 8, 8, 9, 12, 16, 28, NA))
+checked <- bambagana_check(
+  waiting, design = "one_mean", outcome = "minutes", missing = "omit"
+)
+checked$methods[c("method", "eligible")]
+
+fit <- bambagana_analyse(
+  checked, method = "t", compare = "percentile", conf = 0.95, B = 1999, seed = 1998
+)
+fit$table[c("method", "estimate", "lower", "upper")]
+fit$audit[c("read", "used", "excluded")]
 ```
 
-The result gives the sample mean and a 95% t interval for the population mean. This command calls `mean_t_ci()` regardless of the data supplied. Omit `display = FALSE` to show the summary in the console. Warnings and errors remain visible.
+| Method | Mean (minutes) | 95% confidence interval (minutes) |
+| --- | ---: | ---: |
+| One-sample t | 9.58 | 5.34 to 13.83 |
+| Percentile bootstrap | 9.58 | 6.58 to 13.42 |
 
-From a data frame or tibble, pass a column as `data[["score"]]`. For matched vectors, `paired_mean_ci(after, before)` estimates **after minus before**. To match records by ID and account for missing visits or scores, follow the [checked-analysis example](vignettes/checked-analysis.Rmd).
+The audit reports **13 records read, 12 used and 1 excluded**. Both intervals use the same 12 observations. The difference in limits shows how the choice of method affects this result. It does not establish which method has better coverage.
+
+For before-and-after data, the [checked-analysis vignette](vignettes/checked-analysis.Rmd) shows how to match records by participant ID and account for missing visits or scores.
 
 ## Find a method: 40 statistical functions
 
