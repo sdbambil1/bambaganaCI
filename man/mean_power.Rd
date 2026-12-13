@@ -24,17 +24,30 @@ mean_power(
 
 \item{type}{One-sample, two-sample, or paired t-test design.}
 
-\item{alternative}{Alternative hypothesis accepted by the delegated R test.}
+\item{alternative}{Either \code{two.sided} or \code{one.sided} for power planning.}
 }
 \value{
-A numeric summary, interval table, matrix, or planning result as described in Details.
+A \code{power.htest} object with calculated power and the planning inputs.
 }
 \description{
 Mean power
 }
 \details{
-Normal-model t-test power from R. For two samples, n is per group and the calculation assumes equal variances and equal group sizes. For paired tests sd is the SD of pair differences. A one-sided positive delta represents the planned rejection direction.
+Normal-model t-test power. For two samples, \code{n} is per group
+and the planning model assumes equal group sizes and variances. For a
+paired design, use the SD of within-pair differences. With
+\code{alternative = "two.sided"}, rejection in either tail counts towards
+power. With \code{alternative = "one.sided"}, a positive \code{delta} is in the
+planned rejection direction and a negative value is in the opposite direction.
 }
 \examples{
 mean_power(30, delta = 0.5)
 }
+\seealso{
+Other planning and utilities: 
+\code{\link{ci_contains}()},
+\code{\link{ci_width}()},
+\code{\link{compare_mean_ci}()},
+\code{\link{sample_size_mean}()}
+}
+\concept{planning and utilities}

@@ -1,8 +1,14 @@
 
-.bc_vector <- function(x, minimum = 2L) {
-  if (!is.numeric(x) || is.complex(x) || !is.null(dim(x)) ||
-      length(x) < minimum || any(!is.finite(x)))
-    stop("Provide a real numeric vector of finite observations.", call. = FALSE)
+.bc_vector <- function(x, arg, minimum = 2L) {
+  requirement <- paste0("at least ", minimum, " finite observations")
+  if (!is.numeric(x) || is.complex(x) || !is.null(dim(x)))
+    stop(arg, " must be a real numeric vector with ", requirement, ".", call. = FALSE)
+  if (anyNA(x))
+    stop(arg, " contains missing observations (NA or NaN); supply ", requirement, ".", call. = FALSE)
+  if (any(!is.finite(x)))
+    stop(arg, " contains non-finite observations; supply ", requirement, ".", call. = FALSE)
+  if (length(x) < minimum)
+    stop(arg, " must contain ", requirement, ".", call. = FALSE)
   x
 }
 .bc_scalar <- function(x, label, positive = FALSE, probability = FALSE) {
@@ -21,9 +27,19 @@
   if (trials != floor(trials) || successes != floor(successes) ||
       successes < 0 || successes > trials) stop("Require integer counts: 0 <= successes <= trials.")
 }
-.bc_pair <- function(x, y) {
-  .bc_vector(x); .bc_vector(y)
-  if (length(x) != length(y)) stop("Paired samples must have equal lengths.")
+.bc_pair <- function(x, y, minimum = 2L, too_short = NULL) {
+  if (!is.null(too_short) && length(x) == length(y) && length(x) < minimum &&
+      is.numeric(x) && is.numeric(y) && !is.complex(x) && !is.complex(y) &&
+      is.null(dim(x)) && is.null(dim(y)) &&
+      all(is.finite(x)) && all(is.finite(y)))
+    stop(too_short, call. = FALSE)
+  .bc_vector(x, "x", minimum); .bc_vector(y, "y", minimum)
+  if (length(x) != length(y)) stop("Paired samples must have equal lengths.", call. = FALSE)
+}
+.bc_exact <- function(exact) {
+  if (!is.null(exact) && (!is.logical(exact) || length(exact) != 1L ||
+      !is.null(dim(exact)) || is.na(exact)))
+    stop("exact must be NULL, TRUE or FALSE.", call. = FALSE)
 }
 .bc_require_variation <- function(x, method) {
   v <- stats::var(x)
@@ -67,16 +83,75 @@
     stop("Require a full-rank linear model with positive residual degrees of freedom.")
 }
 
+.bc_model_variables <- function(required, data, arg) {
+  absent <- setdiff(required, names(data))
+  if (length(absent))
+    stop(arg, " must contain the formula variable", if (length(absent) > 1L) "s",
+         ": ", paste(absent, collapse = ", "), ".", call. = FALSE)
+}
+
+.bc_lm_interval <- function(model) {
+  .bc_lm(model)
+  r <- model$residuals
+  f <- model$fitted.values
+  w <- model$weights
+  rss <- if (is.null(w)) sum(r^2) else sum(w * r^2)
+  mse <- rss / stats::df.residual(model)
+  # A numerically exact fit can have tiny nonzero residuals from QR rounding.
+  if (!is.null(w)) {
+    r <- r[w > 0]
+    f <- f[w > 0]
+  }
+  f <- f[is.finite(f)]
+  r <- r[is.finite(r)]
+  fitted_spread <- if (length(f)) max(abs(f - (min(f) / 2 + max(f) / 2))) else 0
+  if (!is.finite(mse) || mse <= 0 || !length(r) ||
+      max(abs(r)) <= 8 * .Machine$double.eps * fitted_spread)
+    stop("Classical regression intervals require positive, representable residual variance; the fit may be exact.",
+         call. = FALSE)
+}
+
+.bc_correlation_data <- function(x, y, method, interval = FALSE) {
+  if (method == "pearson") {
+    minimum <- if (interval) 4L else 3L
+    what <- if (interval) "interval" else "test"
+    .bc_pair(x, y, minimum,
+      paste0("Pearson correlation ", what, " requires at least ", minimum, " complete pairs."))
+  } else .bc_pair(x, y)
+  if (all(x == x[1L]) || all(y == y[1L]))
+    stop("Correlation inference is undefined for a constant variable.", call. = FALSE)
+  if (method == "pearson") {
+    # Detect an affine relationship within rounding precision, even when
+    # the computed correlation lands one unit below the numerical boundary.
+    unit <- function(z) {
+      z <- z - (min(z) / 2 + max(z) / 2)
+      z / max(abs(z))
+    }
+    ux <- unit(x); uy <- unit(y)
+    i <- which.max(abs(ux))
+    direction <- if (ux[i] * uy[i] < 0) -1 else 1
+    rho <- stats::cor(ux, uy)
+    if (is.finite(rho) && (abs(rho) >= 1 ||
+        max(abs(ux - direction * uy)) <= 4 * .Machine$double.eps))
+      stop("Pearson correlation reaches ", if (rho < 0) "-1" else "+1",
+           " at numerical precision (perfect linear association). ",
+           if (interval) "The Fisher-z interval is not informative at this boundary."
+           else "The usual Pearson t statistic is not finite at this boundary.",
+           call. = FALSE)
+  }
+}
+
 #' Describe numeric
 #'
 #' @details Finite real observations; sample variance uses denominator n - 1. Missing values are rejected.
 #' @param x Real numeric vector of finite observations.
-#' @return A numeric summary, interval table, matrix, or planning result as described in Details.
+#' @return A one-row data frame with sample size, mean, median, SD, variance, extrema and quartiles.
 #' @examples
 #' describe_numeric(1:10)
+#' @family descriptive statistics
 #' @export
 describe_numeric <- function(x) {
-  x <- .bc_vector(x)
+  x <- .bc_vector(x, "x")
   v <- stats::var(x); s <- stats::sd(x)
   if (any(!is.finite(c(mean(x), v, s)))) stop("Summary overflow; rescale your data.")
   data.frame(n = length(x), mean = mean(x), median = stats::median(x),
@@ -88,12 +163,13 @@ describe_numeric <- function(x) {
 #'
 #' @details Estimated standard error of an independent sample mean. Finite population variance is assumed. This is not a robust estimator.
 #' @param x Real numeric vector of finite observations.
-#' @return A numeric summary, interval table, matrix, or planning result as described in Details.
+#' @return A numeric scalar: the sample SD divided by the square root of the sample size.
 #' @examples
 #' mean_se(1:10)
+#' @family descriptive statistics
 #' @export
 mean_se <- function(x) {
-  x <- .bc_vector(x); se <- stats::sd(x) / sqrt(length(x))
+  x <- .bc_vector(x, "x"); se <- stats::sd(x) / sqrt(length(x))
   if (!is.finite(se) || (se == 0 && !all(x == x[1]))) stop("Standard-error numerical failure; rescale x.")
   se
 }
@@ -103,9 +179,10 @@ mean_se <- function(x) {
 #' @details Binomial Monte Carlo plug-in standard error. A value of zero at a boundary does not mean the true coverage is known exactly.
 #' @param successes Integer number of successes.
 #' @param trials Positive integer number of trials.
-#' @return A numeric summary, interval table, matrix, or planning result as described in Details.
+#' @return A numeric scalar: the binomial plug-in Monte Carlo standard error of the observed proportion.
 #' @examples
 #' mc_se(950, 1000)
+#' @family descriptive statistics
 #' @export
 mc_se <- function(successes, trials) {
   .bc_counts(successes, trials)
@@ -117,9 +194,10 @@ mc_se <- function(successes, trials) {
 #' @details Width of a finite ordered interval, in the original measurement units.
 #' @param lower Finite lower interval endpoint.
 #' @param upper Finite upper interval endpoint.
-#' @return A numeric summary, interval table, matrix, or planning result as described in Details.
+#' @return A numeric scalar: `upper - lower`, in the original measurement units.
 #' @examples
 #' ci_width(18, 42)
+#' @family planning and utilities
 #' @export
 ci_width <- function(lower, upper) {
   .bc_scalar(lower, "lower"); .bc_scalar(upper, "upper")
@@ -133,9 +211,10 @@ ci_width <- function(lower, upper) {
 #' @param lower Finite lower interval endpoint.
 #' @param upper Finite upper interval endpoint.
 #' @param value Finite scalar to check for inclusion.
-#' @return A numeric summary, interval table, matrix, or planning result as described in Details.
+#' @return A logical scalar, true if `lower <= value <= upper`.
 #' @examples
 #' ci_contains(18, 42, 30)
+#' @family planning and utilities
 #' @export
 ci_contains <- function(lower, upper, value) {
   .bc_scalar(lower, "lower"); .bc_scalar(upper, "upper"); .bc_scalar(value, "value")
@@ -149,15 +228,15 @@ ci_contains <- function(lower, upper, value) {
 #' @param x Real numeric vector of finite observations.
 #' @param sigma Known positive population standard deviation.
 #' @param conf Confidence level strictly between zero and one.
-#' @return A bambagana_interval data frame with estimate, lower, upper, conf,
-#' method and assumptions. Printing is concise; as.data.frame returns the
-#' numerical table, coef extracts the estimate, and confint extracts stored
-#' endpoints without recalculation. median_ci also returns minimum_coverage.
+#' @return A one-row `bambagana_interval` table for a population mean with known population SD.
+#' Columns include `estimate`, `lower`, `upper`, `conf`, `method` and
+#' `assumptions`. `as.data.frame()` gives the stored numerical table.
 #' @examples
 #' mean_z_ci(1:10, sigma = 3)
+#' @family confidence intervals
 #' @export
 mean_z_ci <- function(x, sigma, conf = 0.95) {
-  x <- .bc_vector(x); .bc_scalar(sigma, "sigma", positive = TRUE); .bc_conf(conf)
+  x <- .bc_vector(x, "x"); .bc_scalar(sigma, "sigma", positive = TRUE); .bc_conf(conf)
   margin <- stats::qnorm((1 - conf) / 2, lower.tail = FALSE) * sigma / sqrt(length(x))
   endpoints <- mean(x) + c(-margin, margin)
   if (any(!is.finite(endpoints))) stop("Interval overflow; rescale x and sigma.")
@@ -171,15 +250,15 @@ mean_z_ci <- function(x, sigma, conf = 0.95) {
 #' @details Uses binomial order-statistic bounds, not bootstrap resampling. For discrete distributions, continuity-based coverage statements need qualification. Small samples may require unbounded intervals.
 #' @param x Real numeric vector of finite observations.
 #' @param conf Confidence level strictly between zero and one.
-#' @return A bambagana_interval data frame with estimate, lower, upper, conf,
-#' method and assumptions. Printing is concise; as.data.frame returns the
-#' numerical table, coef extracts the estimate, and confint extracts stored
-#' endpoints without recalculation. median_ci also returns minimum_coverage.
+#' @return A one-row `bambagana_interval` table for the population median, including `minimum_coverage` under continuous sampling and possibly unbounded limits.
+#' Columns include `estimate`, `lower`, `upper`, `conf`, `method` and
+#' `assumptions`. `as.data.frame()` gives the stored numerical table.
 #' @examples
 #' median_ci(1:20)
+#' @family confidence intervals
 #' @export
 median_ci <- function(x, conf = 0.95) {
-  x <- sort(.bc_vector(x)); .bc_conf(conf); n <- length(x)
+  x <- sort(.bc_vector(x, "x")); .bc_conf(conf); n <- length(x)
   k <- seq_len(floor(n / 2)); achieved <- 1 - 2 * stats::pbinom(k - 1, n, .5)
   allowed <- k[achieved >= conf]
   if (!length(allowed)) {
@@ -199,15 +278,15 @@ median_ci <- function(x, conf = 0.95) {
 #' @details Chi-square variance interval relies on normality, and can be sensitive to departures from normality.
 #' @param x Real numeric vector of finite observations.
 #' @param conf Confidence level strictly between zero and one.
-#' @return A bambagana_interval data frame with estimate, lower, upper, conf,
-#' method and assumptions. Printing is concise; as.data.frame returns the
-#' numerical table, coef extracts the estimate, and confint extracts stored
-#' endpoints without recalculation. median_ci also returns minimum_coverage.
+#' @return A one-row `bambagana_interval` table for the population variance, in squared measurement units.
+#' Columns include `estimate`, `lower`, `upper`, `conf`, `method` and
+#' `assumptions`. `as.data.frame()` gives the stored numerical table.
 #' @examples
 #' variance_ci(1:10)
+#' @family confidence intervals
 #' @export
 variance_ci <- function(x, conf = 0.95) {
-  x <- .bc_vector(x); .bc_conf(conf); df <- length(x) - 1; v <- stats::var(x)
+  x <- .bc_vector(x, "x"); .bc_conf(conf); df <- length(x) - 1; v <- stats::var(x)
   if (!is.finite(v) || v <= 0) stop("Require positive representable sample variance.")
   a <- (1 - conf) / 2
   endpoints <- df * v / c(stats::qchisq(a, df, lower.tail = FALSE), stats::qchisq(a, df))
@@ -221,12 +300,12 @@ variance_ci <- function(x, conf = 0.95) {
 #' @details Square-root transformation of variance_ci; inherits its normality assumption.
 #' @param x Real numeric vector of finite observations.
 #' @param conf Confidence level strictly between zero and one.
-#' @return A bambagana_interval data frame with estimate, lower, upper, conf,
-#' method and assumptions. Printing is concise; as.data.frame returns the
-#' numerical table, coef extracts the estimate, and confint extracts stored
-#' endpoints without recalculation. median_ci also returns minimum_coverage.
+#' @return A one-row `bambagana_interval` table for the population standard deviation, in the original units.
+#' Columns include `estimate`, `lower`, `upper`, `conf`, `method` and
+#' `assumptions`. `as.data.frame()` gives the stored numerical table.
 #' @examples
 #' sd_ci(1:10)
+#' @family confidence intervals
 #' @export
 sd_ci <- function(x, conf = 0.95) {
   v <- variance_ci(x, conf); v[c("estimate", "lower", "upper")] <- sqrt(v[c("estimate", "lower", "upper")])
@@ -240,12 +319,12 @@ sd_ci <- function(x, conf = 0.95) {
 #' @param trials Positive integer number of trials.
 #' @param conf Confidence level strictly between zero and one.
 #' @param method Method selected from the choices in the function signature.
-#' @return A bambagana_interval data frame with estimate, lower, upper, conf,
-#' method and assumptions. Printing is concise; as.data.frame returns the
-#' numerical table, coef extracts the estimate, and confint extracts stored
-#' endpoints without recalculation. median_ci also returns minimum_coverage.
+#' @return A one-row `bambagana_interval` table for the success probability. Values are stored on the 0-to-1 scale.
+#' Columns include `estimate`, `lower`, `upper`, `conf`, `method` and
+#' `assumptions`. `as.data.frame()` gives the stored numerical table.
 #' @examples
 #' proportion_ci(40, 100)
+#' @family confidence intervals
 #' @export
 proportion_ci <- function(successes, trials, conf = 0.95, method = c("wilson", "exact")) {
   .bc_counts(successes, trials); .bc_conf(conf); method <- match.arg(method)
@@ -262,20 +341,24 @@ proportion_ci <- function(successes, trials, conf = 0.95, method = c("wilson", "
 
 #' Mean difference ci
 #'
-#' @details Difference is mean(x) minus mean(y). Welch is the default; pooled inference requires equal variances.
+#' @details Estimates mean(x) minus mean(y) from independent groups, with
+#' independent observations within each group. The default Welch interval uses
+#' approximate degrees of freedom and does not assume equal variances. With
+#' small groups, strong skew or outliers can make either t interval unreliable.
+#' Pooled t inference is exact under normal sampling with equal positive variances.
 #' @param x Real numeric vector of finite observations.
 #' @param y Second real numeric vector; paired functions match observations by position.
 #' @param conf Confidence level strictly between zero and one.
 #' @param var_equal Logical; assume equal variances for pooled t inference.
-#' @return A bambagana_interval data frame with estimate, lower, upper, conf,
-#' method and assumptions. Printing is concise; as.data.frame returns the
-#' numerical table, coef extracts the estimate, and confint extracts stored
-#' endpoints without recalculation. median_ci also returns minimum_coverage.
+#' @return A one-row `bambagana_interval` table for mean(x) minus mean(y), with both group sizes in its display context.
+#' Columns include `estimate`, `lower`, `upper`, `conf`, `method` and
+#' `assumptions`. `as.data.frame()` gives the stored numerical table.
 #' @examples
 #' mean_difference_ci(1:10, 3:14)
+#' @family confidence intervals
 #' @export
 mean_difference_ci <- function(x, y, conf = 0.95, var_equal = FALSE) {
-  x <- .bc_vector(x); y <- .bc_vector(y); .bc_conf(conf); .bc_flag(var_equal)
+  x <- .bc_vector(x, "x"); y <- .bc_vector(y, "y"); .bc_conf(conf); .bc_flag(var_equal)
   .bc_require_two_mean_variation(x, y)
   a <- .bc_test_result(stats::t.test(x, y, var.equal = var_equal, conf.level = conf),
                        "Two-sample t inference")
@@ -292,12 +375,12 @@ mean_difference_ci <- function(x, y, conf = 0.95, var_equal = FALSE) {
 #' @param x Real numeric vector of finite observations.
 #' @param y Second real numeric vector; paired functions match observations by position.
 #' @param conf Confidence level strictly between zero and one.
-#' @return A bambagana_interval data frame with estimate, lower, upper, conf,
-#' method and assumptions. Printing is concise; as.data.frame returns the
-#' numerical table, coef extracts the estimate, and confint extracts stored
-#' endpoints without recalculation. median_ci also returns minimum_coverage.
+#' @return A one-row `bambagana_interval` table for the mean of the position-matched differences `x - y`.
+#' Columns include `estimate`, `lower`, `upper`, `conf`, `method` and
+#' `assumptions`. `as.data.frame()` gives the stored numerical table.
 #' @examples
 #' paired_mean_ci(1:10, c(2, 4, 3, 6, 5, 8, 7, 10, 9, 12))
+#' @family confidence intervals
 #' @export
 paired_mean_ci <- function(x, y, conf = 0.95) {
   .bc_pair(x, y); .bc_conf(conf); .bc_require_pair_variation(x, y)
@@ -323,12 +406,12 @@ paired_mean_ci <- function(x, y, conf = 0.95) {
 #' @param conf Confidence level strictly between zero and one.
 #' @param correct Logical; request continuity correction where applicable.
 #' @param method Interval method: legacy R or Newcombe's score method.
-#' @return A bambagana_interval data frame with estimate, lower, upper, conf,
-#' method and assumptions. Printing is concise; as.data.frame returns the
-#' numerical table, coef extracts the estimate, and confint extracts stored
-#' endpoints without recalculation. median_ci also returns minimum_coverage.
+#' @return A one-row `bambagana_interval` table for the first success probability minus the second, on the proportion scale.
+#' Columns include `estimate`, `lower`, `upper`, `conf`, `method` and
+#' `assumptions`. `as.data.frame()` gives the stored numerical table.
 #' @examples
 #' proportion_difference_ci(40, 100, 25, 100)
+#' @family confidence intervals
 #' @export
 proportion_difference_ci <- function(successes1, trials1, successes2, trials2,
                                      conf = 0.95, correct = TRUE,
@@ -365,15 +448,15 @@ proportion_difference_ci <- function(successes1, trials1, successes2, trials2,
 #' @param x Real numeric vector of finite observations.
 #' @param y Second real numeric vector; paired functions match observations by position.
 #' @param conf Confidence level strictly between zero and one.
-#' @return A bambagana_interval data frame with estimate, lower, upper, conf,
-#' method and assumptions. Printing is concise; as.data.frame returns the
-#' numerical table, coef extracts the estimate, and confint extracts stored
-#' endpoints without recalculation. median_ci also returns minimum_coverage.
+#' @return A one-row `bambagana_interval` table for variance(x) divided by variance(y).
+#' Columns include `estimate`, `lower`, `upper`, `conf`, `method` and
+#' `assumptions`. `as.data.frame()` gives the stored numerical table.
 #' @examples
 #' variance_ratio_ci(1:10, 3:14)
+#' @family confidence intervals
 #' @export
 variance_ratio_ci <- function(x, y, conf = 0.95) {
-  x <- .bc_vector(x); y <- .bc_vector(y); .bc_conf(conf)
+  x <- .bc_vector(x, "x"); y <- .bc_vector(y, "y"); .bc_conf(conf)
   .bc_require_variation(x, "Variance-ratio inference")
   .bc_require_variation(y, "Variance-ratio inference")
   a <- .bc_test_result(stats::var.test(x, y, conf.level = conf), "Variance-ratio inference")
@@ -389,12 +472,13 @@ variance_ratio_ci <- function(x, y, conf = 0.95) {
 #' @param mu Hypothesized mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param conf Confidence level strictly between zero and one.
-#' @return An htest object from R or an explicitly identified chi-square test.
+#' @return An `htest` with t statistic, degrees of freedom, p-value, sample mean and interval for the population mean.
 #' @examples
 #' mean_test(1:10, mu = 5)
+#' @family hypothesis tests
 #' @export
 mean_test <- function(x, mu = 0, alternative = "two.sided", conf = 0.95) {
-  x <- .bc_vector(x); .bc_scalar(mu, "mu"); .bc_conf(conf)
+  x <- .bc_vector(x, "x"); .bc_scalar(mu, "mu"); .bc_conf(conf)
   .bc_require_variation(x, "One-sample t inference")
   .bc_test_result(stats::t.test(x, mu = mu, alternative = alternative, conf.level = conf),
                   "One-sample t inference")
@@ -408,9 +492,10 @@ mean_test <- function(x, mu = 0, alternative = "two.sided", conf = 0.95) {
 #' @param mu Hypothesized mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param conf Confidence level strictly between zero and one.
-#' @return An htest object from R or an explicitly identified chi-square test.
+#' @return An `htest` with t statistic, p-value, estimated mean paired difference and its interval.
 #' @examples
 #' paired_mean_test(1:10, c(2, 4, 3, 6, 5, 8, 7, 10, 9, 12))
+#' @family hypothesis tests
 #' @export
 paired_mean_test <- function(x, y, mu = 0, alternative = "two.sided", conf = 0.95) {
   .bc_pair(x, y); .bc_scalar(mu, "mu"); .bc_conf(conf)
@@ -423,19 +508,24 @@ paired_mean_test <- function(x, y, mu = 0, alternative = "two.sided", conf = 0.9
 
 #' Two mean test
 #'
-#' @details Welch two-sample t test by default. Pooled inference assumes equal population variances; groups must be independent.
+#' @details Tests whether mean(x) minus mean(y) equals `mu`. Observations
+#' must be independent within and between groups. Welch's default reference
+#' distribution is approximate and does not assume equal variances. For small
+#' groups, strong skew or outliers can make the t approximation unreliable.
+#' The pooled test is exact for normal groups with equal positive variances.
 #' @param x Real numeric vector of finite observations.
 #' @param y Second real numeric vector; paired functions match observations by position.
 #' @param mu Hypothesized mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param conf Confidence level strictly between zero and one.
 #' @param var_equal Logical; assume equal variances for pooled t inference.
-#' @return An htest object from R or an explicitly identified chi-square test.
+#' @return An `htest` (with a package display subclass) with the t statistic, p-value, group means and interval for their population mean difference.
 #' @examples
 #' two_mean_test(1:10, 3:14)
+#' @family hypothesis tests
 #' @export
 two_mean_test <- function(x, y, mu = 0, alternative = "two.sided", conf = 0.95, var_equal = FALSE) {
-  .bc_vector(x); .bc_vector(y); .bc_scalar(mu, "mu"); .bc_conf(conf); .bc_flag(var_equal)
+  .bc_vector(x, "x"); .bc_vector(y, "y"); .bc_scalar(mu, "mu"); .bc_conf(conf); .bc_flag(var_equal)
   .bc_require_two_mean_variation(x, y)
   .bc_test_result(stats::t.test(x, y, mu = mu, alternative = alternative,
                               conf.level = conf, var.equal = var_equal),
@@ -450,9 +540,10 @@ two_mean_test <- function(x, y, mu = 0, alternative = "two.sided", conf = 0.95, 
 #' @param p Null success probability strictly between zero and one.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param conf Confidence level strictly between zero and one.
-#' @return An htest object from R or an explicitly identified chi-square test.
+#' @return An `htest` with the success and trial counts, exact p-value, observed success proportion and binomial interval.
 #' @examples
 #' proportion_test(40, 100)
+#' @family hypothesis tests
 #' @export
 proportion_test <- function(successes, trials, p = 0.5, alternative = "two.sided", conf = 0.95) {
   .bc_counts(successes, trials); .bc_scalar(p, "p", probability = TRUE); .bc_conf(conf)
@@ -469,9 +560,10 @@ proportion_test <- function(successes, trials, p = 0.5, alternative = "two.sided
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param conf Confidence level strictly between zero and one.
 #' @param correct Logical; request continuity correction where applicable.
-#' @return An htest object from R or an explicitly identified chi-square test.
+#' @return An `htest` with chi-square statistic, p-value, observed proportions and interval for their difference.
 #' @examples
 #' two_proportion_test(40, 100, 25, 100)
+#' @family hypothesis tests
 #' @export
 two_proportion_test <- function(successes1, trials1, successes2, trials2, alternative = "two.sided", conf = 0.95, correct = TRUE) {
   .bc_counts(successes1, trials1); .bc_counts(successes2, trials2); .bc_conf(conf); .bc_flag(correct)
@@ -489,12 +581,13 @@ two_proportion_test <- function(successes1, trials1, successes2, trials2, altern
 #' @param x Real numeric vector of finite observations.
 #' @param sigma2 Positive hypothesized population variance.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
-#' @return An htest object from R or an explicitly identified chi-square test.
+#' @return An `htest` with chi-square statistic, degrees of freedom, sample variance and p-value.
 #' @examples
 #' variance_test(1:10, sigma2 = 9)
+#' @family hypothesis tests
 #' @export
 variance_test <- function(x, sigma2 = 1, alternative = c("two.sided", "less", "greater")) {
-  x <- .bc_vector(x); .bc_scalar(sigma2, "sigma2", positive = TRUE); alternative <- match.arg(alternative)
+  x <- .bc_vector(x, "x"); .bc_scalar(sigma2, "sigma2", positive = TRUE); alternative <- match.arg(alternative)
   df <- length(x) - 1; v <- stats::var(x)
   if (!is.finite(v) || v <= 0) stop("Require positive representable sample variance.")
   statistic <- df * (v / sigma2)
@@ -515,12 +608,13 @@ variance_test <- function(x, sigma2 = 1, alternative = c("two.sided", "less", "g
 #' @param ratio Positive null variance ratio.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param conf Confidence level strictly between zero and one.
-#' @return An htest object from R or an explicitly identified chi-square test.
+#' @return An `htest` with F statistic, both degrees of freedom, p-value, estimated variance ratio and its interval.
 #' @examples
 #' variance_ratio_test(1:10, 3:14)
+#' @family hypothesis tests
 #' @export
 variance_ratio_test <- function(x, y, ratio = 1, alternative = "two.sided", conf = 0.95) {
-  .bc_vector(x); .bc_vector(y); .bc_scalar(ratio, "ratio", positive = TRUE); .bc_conf(conf)
+  .bc_vector(x, "x"); .bc_vector(y, "y"); .bc_scalar(ratio, "ratio", positive = TRUE); .bc_conf(conf)
   .bc_require_variation(x, "Variance-ratio inference")
   .bc_require_variation(y, "Variance-ratio inference")
   .bc_test_result(stats::var.test(x, y, ratio = ratio, alternative = alternative, conf.level = conf),
@@ -529,20 +623,27 @@ variance_ratio_test <- function(x, y, ratio = 1, alternative = "two.sided", conf
 
 #' Correlation test
 #'
-#' @details Pearson inference assumes independent bivariate normal pairs; rank tests require independent pairs and their own null model. R tie warnings are retained.
+#' @details The Pearson t test tests zero population linear correlation
+#' for independent, bivariate normal pairs. For Spearman and Kendall,
+#' the reference null is independence of the two variables: for independently
+#' and identically distributed pairs, the second ranks are exchangeable across the first
+#' ranks under that null. A zero rank coefficient alone does not establish
+#' independence. Exact or asymptotic calculations and tie warnings follow
+#' R's `cor.test()`. Constant variables and a Pearson correlation that
+#' reaches +1 or -1 at numerical precision are rejected.
 #' @param x Real numeric vector of finite observations.
 #' @param y Second real numeric vector; paired functions match observations by position.
 #' @param method Method selected from the choices in the function signature.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param conf Confidence level strictly between zero and one.
-#' @return An htest object from R or an explicitly identified chi-square test.
+#' @return An `htest` with the selected correlation estimate, test statistic and p-value. Only Pearson returns an interval, when there are at least four pairs.
 #' @examples
 #' correlation_test(1:10, c(2, 4, 3, 6, 5, 8, 7, 10, 9, 12))
+#' @family hypothesis tests
 #' @export
 correlation_test <- function(x, y, method = c("pearson", "spearman", "kendall"), alternative = "two.sided", conf = 0.95) {
-  .bc_pair(x, y); .bc_conf(conf); method <- match.arg(method)
-  if (all(x == x[1L]) || all(y == y[1L]))
-    stop("Correlation inference is undefined for a constant variable.", call. = FALSE)
+  .bc_conf(conf); method <- match.arg(method)
+  .bc_correlation_data(x, y, method)
   .bc_test_result(stats::cor.test(x, y, method = method, alternative = alternative, conf.level = conf),
                   "Correlation inference")
 }
@@ -552,9 +653,10 @@ correlation_test <- function(x, y, method = c("pearson", "spearman", "kendall"),
 #' @details Chi-square test of independence for count tables from independent units. Sparse-table approximation warnings are retained.
 #' @param counts Matrix of nonnegative integer counts with positive row and column margins.
 #' @param correct Logical; request continuity correction where applicable.
-#' @return An htest object from R or an explicitly identified chi-square test.
+#' @return An `htest` with chi-square statistic, degrees of freedom, p-value and observed and fitted counts.
 #' @examples
 #' chisq_independence_test(matrix(c(20, 30, 35, 15), 2))
+#' @family hypothesis tests
 #' @export
 chisq_independence_test <- function(counts, correct = TRUE) {
   .bc_flag(correct)
@@ -572,15 +674,19 @@ chisq_independence_test <- function(counts, correct = TRUE) {
 #' @param mu Hypothesized mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param conf Confidence level strictly between zero and one.
-#' @return An htest object from R or an explicitly identified chi-square test.
+#' @return An `htest` with sign counts, exact p-value, and an estimate and interval for the positive-sign probability among non-ties.
 #' @examples
 #' sign_test(1:10, mu = 5)
+#' @family hypothesis tests
 #' @export
 sign_test <- function(x, mu = 0, alternative = "two.sided", conf = 0.95) {
-  x <- .bc_vector(x); .bc_scalar(mu, "mu"); .bc_conf(conf); d <- x - mu; d <- d[d != 0]
+  x <- .bc_vector(x, "x"); .bc_scalar(mu, "mu"); .bc_conf(conf); d <- x - mu; d <- d[d != 0]
   if (!length(d)) stop("No nonzero differences remain after removing ties at mu.")
   a <- stats::binom.test(sum(d > 0), length(d), .5, alternative = alternative, conf.level = conf)
-  a$method <- "Sign test (ties at mu excluded)"; a
+  a$method <- "Sign test (ties at mu excluded)"
+  a$data.name <- paste0(deparse1(substitute(x)),
+    " (interval for the probability of a positive sign among non-tied observations)")
+  a
 }
 
 #' Wilcoxon one test
@@ -590,12 +696,14 @@ sign_test <- function(x, mu = 0, alternative = "two.sided", conf = 0.95) {
 #' @param mu Hypothesized mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param exact NULL for R default, or logical requesting exact rank-test calculations where supported.
-#' @return An htest object from R or an explicitly identified chi-square test.
+#' @return An `htest` with signed-rank statistic and p-value for one sample.
 #' @examples
 #' wilcoxon_one_test(1:10, mu = 5)
+#' @family hypothesis tests
 #' @export
 wilcoxon_one_test <- function(x, mu = 0, alternative = "two.sided", exact = NULL) {
-  .bc_vector(x); .bc_scalar(mu, "mu")
+  .bc_exact(exact)
+  .bc_vector(x, "x"); .bc_scalar(mu, "mu")
   if (all(x == mu)) stop("No nonzero differences from mu remain for the signed-rank test.", call. = FALSE)
   .bc_test_result(stats::wilcox.test(x, mu = mu, alternative = alternative, exact = exact),
                   "Wilcoxon signed-rank test")
@@ -609,12 +717,14 @@ wilcoxon_one_test <- function(x, mu = 0, alternative = "two.sided", exact = NULL
 #' @param mu Hypothesized mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param exact NULL for R default, or logical requesting exact rank-test calculations where supported.
-#' @return An htest object from R or an explicitly identified chi-square test.
+#' @return An `htest` with rank-sum statistic and p-value for independent groups.
 #' @examples
 #' wilcoxon_two_test(1:10, 13:24)
+#' @family hypothesis tests
 #' @export
 wilcoxon_two_test <- function(x, y, mu = 0, alternative = "two.sided", exact = NULL) {
-  .bc_vector(x); .bc_vector(y); .bc_scalar(mu, "mu")
+  .bc_exact(exact)
+  .bc_vector(x, "x"); .bc_vector(y, "y"); .bc_scalar(mu, "mu")
   if (all(as.double(x) - mu == y[1L]) && all(y == y[1L]))
     stop("No rank variation remains under the null shift for the Wilcoxon rank-sum test.", call. = FALSE)
   .bc_test_result(stats::wilcox.test(x, y, mu = mu, alternative = alternative, exact = exact),
@@ -629,11 +739,13 @@ wilcoxon_two_test <- function(x, y, mu = 0, alternative = "two.sided", exact = N
 #' @param mu Hypothesized mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param exact NULL for R default, or logical requesting exact rank-test calculations where supported.
-#' @return An htest object from R or an explicitly identified chi-square test.
+#' @return An `htest` with signed-rank statistic and p-value for the position-matched differences.
 #' @examples
 #' wilcoxon_paired_test(1:10, 2 * (1:10))
+#' @family hypothesis tests
 #' @export
 wilcoxon_paired_test <- function(x, y, mu = 0, alternative = "two.sided", exact = NULL) {
+  .bc_exact(exact)
   .bc_pair(x, y); .bc_scalar(mu, "mu")
   d <- as.double(x) - as.double(y)
   if (any(!is.finite(d))) stop("Paired differences overflow; rescale the observations.", call. = FALSE)
@@ -649,9 +761,10 @@ wilcoxon_paired_test <- function(x, y, mu = 0, alternative = "two.sided", exact 
 #' @details Sample covariance, denominator n - 1. Units are the product of the two variable units.
 #' @param x Real numeric vector of finite observations.
 #' @param y Second real numeric vector; paired functions match observations by position.
-#' @return A numeric summary, interval table, matrix, or planning result as described in Details.
+#' @return A numeric scalar: sample covariance in the product of the variable units.
 #' @examples
 #' covariance_estimate(1:10, 2 * (1:10))
+#' @family descriptive statistics
 #' @export
 covariance_estimate <- function(x, y) {
   .bc_pair(x, y); a <- stats::cov(x, y)
@@ -665,9 +778,10 @@ covariance_estimate <- function(x, y) {
 #' @param x Real numeric vector of finite observations.
 #' @param y Second real numeric vector; paired functions match observations by position.
 #' @param method Method selected from the choices in the function signature.
-#' @return A numeric summary, interval table, matrix, or planning result as described in Details.
+#' @return A numeric scalar: the requested sample correlation or rank association.
 #' @examples
 #' correlation_estimate(1:10, 2 * (1:10))
+#' @family descriptive statistics
 #' @export
 correlation_estimate <- function(x, y, method = c("pearson", "spearman", "kendall")) {
   .bc_pair(x, y); method <- match.arg(method)
@@ -679,21 +793,26 @@ correlation_estimate <- function(x, y, method = c("pearson", "spearman", "kendal
 
 #' Correlation ci
 #'
-#' @details Pearson correlation confidence interval delegated to R. No corresponding rank-correlation confidence interval is silently substituted.
+#' @details Approximate Fisher-z interval for Pearson correlation with
+#' independent bivariate normal pairs. It requires at least four pairs.
+#' Constant variables and correlations that reach +1 or -1 at numerical
+#' precision do not give an informative interval. A rank-correlation
+#' interval is not substituted.
 #' @param x Real numeric vector of finite observations.
 #' @param y Second real numeric vector; paired functions match observations by position.
 #' @param conf Confidence level strictly between zero and one.
-#' @return A bambagana_interval data frame with estimate, lower, upper, conf,
-#' method and assumptions. Printing is concise; as.data.frame returns the
-#' numerical table, coef extracts the estimate, and confint extracts stored
-#' endpoints without recalculation. median_ci also returns minimum_coverage.
+#' @return A one-row `bambagana_interval` table for Pearson correlation, using Fisher-z limits transformed back to the correlation scale.
+#' Columns include `estimate`, `lower`, `upper`, `conf`, `method` and
+#' `assumptions`. `as.data.frame()` gives the stored numerical table.
 #' @examples
 #' correlation_ci(1:10, c(2, 4, 3, 6, 5, 8, 7, 10, 9, 12))
+#' @family confidence intervals
 #' @export
 correlation_ci <- function(x, y, conf = 0.95) {
-  .bc_pair(x, y); .bc_conf(conf)
-  if (length(x) < 4L) stop("Pearson correlation interval requires at least four pairs.")
-  a <- correlation_test(x, y, conf = conf, method = "pearson")
+  .bc_conf(conf)
+  .bc_correlation_data(x, y, "pearson", interval = TRUE)
+  a <- .bc_test_result(stats::cor.test(x, y, conf.level = conf, method = "pearson"),
+                       "Pearson correlation interval")
   .bc_ci(a$estimate, a$conf.int, conf, "Fisher-z Pearson correlation",
     "Approximate Fisher-z interval for independent bivariate normal observations.",
     context = c("Number of pairs" = length(x)), parameter = "Pearson correlation")
@@ -701,15 +820,23 @@ correlation_ci <- function(x, y, conf = 0.95) {
 
 #' Ols fit
 #'
-#' @details Fits a full-rank ordinary least-squares model using R. Missing data, multivariate responses, rank deficiency, and no residual degrees of freedom are rejected. Classical inference requires an appropriate linear mean model, independent errors, and constant positive variance; normality gives exact finite-sample t/F inference.
+#' @details Fits a full-rank ordinary least-squares model. All response and
+#' predictor variables must be columns of `data`; transformations such as
+#' `log(x)` and `I(x^2)` are allowed. Missing values, multivariate responses,
+#' rank deficiency and no residual degrees of freedom are rejected. Classical
+#' inference needs a correctly specified linear mean, independent errors and
+#' constant positive variance. Normal errors give exact finite-sample inference.
 #' @param formula Linear-model formula.
 #' @param data Data frame containing model variables.
-#' @return A fitted R model.
+#' @return A full-rank `lm` object, including the saved design matrix and response.
 #' @examples
 #' ols_fit(mpg ~ wt, mtcars)
+#' @family regression and ANOVA
 #' @export
 ols_fit <- function(formula, data) {
-  if (!inherits(formula, "formula") || !is.data.frame(data)) stop("Provide a formula and data frame.")
+  if (!inherits(formula, "formula") || !is.data.frame(data))
+    stop("Provide a formula and data frame.", call. = FALSE)
+  .bc_model_variables(all.vars(stats::terms(formula, data = data)), data, "data")
   model <- stats::lm(formula, data = data, na.action = stats::na.fail, x = TRUE, y = TRUE)
   .bc_lm(model)
   if (!is.numeric(model$y) || !is.null(dim(model$y)) || any(!is.finite(model$x)) || any(!is.finite(model$y)))
@@ -719,32 +846,42 @@ ols_fit <- function(formula, data) {
 
 #' Ols coef ci
 #'
-#' @details Classical coefficient t intervals for a full-rank lm model. These are not heteroscedasticity-robust or clustered intervals.
+#' @details Classical coefficient t intervals for a full-rank linear model
+#' with positive, representable residual variance. These are not robust to
+#' heteroscedasticity or clustering.
 #' @param model Fitted linear or ANOVA model as appropriate.
 #' @param conf Confidence level strictly between zero and one.
-#' @return A numeric summary, interval table, matrix, or planning result as described in Details.
+#' @return A matrix of lower and upper limits with one row per regression coefficient.
 #' @examples
 #' ols_coef_ci(ols_fit(mpg ~ wt, mtcars))
+#' @family regression and ANOVA
 #' @export
 ols_coef_ci <- function(model, conf = 0.95) {
-  .bc_lm(model); .bc_conf(conf)
+  .bc_conf(conf); .bc_lm_interval(model)
   stats::confint(model, level = conf)
 }
 
 #' Ols predict ci
 #'
-#' @details Confidence intervals estimate the mean response; prediction intervals concern one future observation. Both use the classical linear-model assumptions. Prediction additionally assumes future errors have the fitted model variance.
+#' @details A confidence interval estimates the mean response; a prediction
+#' interval concerns one future observation under the same error variance.
+#' Both require positive, representable residual variance, and the predictor
+#' variables must be columns in `newdata`. Transformations in the fitted
+#' formula are applied to those columns.
 #' @param model Fitted linear or ANOVA model as appropriate.
 #' @param newdata Data frame of predictor values for predictions.
 #' @param conf Confidence level strictly between zero and one.
 #' @param interval Mean-response confidence interval or future-observation prediction interval.
-#' @return A numeric summary, interval table, matrix, or planning result as described in Details.
+#' @return A matrix with fitted value and lower and upper limits for each row of `newdata`.
 #' @examples
 #' ols_predict_ci(ols_fit(mpg ~ wt, mtcars), data.frame(wt = c(2, 3)))
+#' @family regression and ANOVA
 #' @export
 ols_predict_ci <- function(model, newdata, conf = 0.95, interval = c("confidence", "prediction")) {
-  .bc_lm(model); .bc_conf(conf); interval <- match.arg(interval)
-  if (!is.data.frame(newdata)) stop("newdata must be a data frame.")
+  .bc_conf(conf); interval <- match.arg(interval)
+  if (!is.data.frame(newdata)) stop("newdata must be a data frame.", call. = FALSE)
+  .bc_lm_interval(model)
+  .bc_model_variables(all.vars(stats::delete.response(stats::terms(model))), newdata, "newdata")
   a <- stats::predict(model, newdata = newdata, interval = interval, level = conf, na.action = stats::na.fail)
   if (any(!is.finite(a))) stop("Prediction contains nonfinite results.")
   a
@@ -755,13 +892,18 @@ ols_predict_ci <- function(model, newdata, conf = 0.95, interval = c("confidence
 #' @details One-way classical ANOVA with independent normal errors and common positive variance. For heterogeneous variances use a suitable alternative rather than treating this as robust ANOVA.
 #' @param x Real numeric vector of finite observations.
 #' @param group Group labels, one per observation.
-#' @return A fitted R model.
+#' @return An `aov` object for the one-way model; `summary()` gives its ANOVA table.
 #' @examples
 #' anova_oneway(c(1:5, 3:7), rep(c("A", "B"), each = 5))
+#' @family regression and ANOVA
 #' @export
 anova_oneway <- function(x, group) {
-  x <- .bc_vector(x)
-  if (length(group) != length(x) || anyNA(group)) stop("Provide one nonmissing group per observation.")
+  x <- .bc_vector(x, "x")
+  if (!(is.character(group) || is.factor(group) || is.logical(group) ||
+        (is.numeric(group) && !is.complex(group))) || !is.null(dim(group)) ||
+      length(group) != length(x) || anyNA(group) ||
+      (is.numeric(group) && any(!is.finite(group))))
+    stop("group must be a vector with one nonmissing, finite label per observation.", call. = FALSE)
   group <- factor(group)
   if (nlevels(group) < 2L || length(x) <= nlevels(group)) stop("Require at least two groups and positive residual degrees of freedom.")
   if (!any(vapply(split(x, group), function(z) any(z != z[1L]), logical(1L))))
@@ -774,9 +916,10 @@ anova_oneway <- function(x, group) {
 #' @details Tukey simultaneous pairwise comparisons using a single-stratum aov model. Inherits ANOVA assumptions; R adjustments for unbalanced designs have limits.
 #' @param model Fitted linear or ANOVA model as appropriate.
 #' @param conf Confidence level strictly between zero and one.
-#' @return A numeric summary, interval table, matrix, or planning result as described in Details.
+#' @return A `TukeyHSD` object with pairwise differences, simultaneous interval limits and adjusted p-values.
 #' @examples
 #' anova_tukey(anova_oneway(c(1:5, 3:7), rep(c("A", "B"), each = 5)))
+#' @family regression and ANOVA
 #' @export
 anova_tukey <- function(model, conf = 0.95) {
   .bc_conf(conf)
@@ -793,16 +936,22 @@ anova_tukey <- function(model, conf = 0.95) {
 
 #' Mean power
 #'
-#' @details Normal-model t-test power from R. For two samples, n is per group and the calculation assumes equal variances and equal group sizes. For paired tests sd is the SD of pair differences. A one-sided positive delta represents the planned rejection direction.
+#' @details Normal-model t-test power. For two samples, `n` is per group
+#' and the planning model assumes equal group sizes and variances. For a
+#' paired design, use the SD of within-pair differences. With
+#' `alternative = "two.sided"`, rejection in either tail counts towards
+#' power. With `alternative = "one.sided"`, a positive `delta` is in the
+#' planned rejection direction and a negative value is in the opposite direction.
 #' @param n Whole number of observations, or observations per group, at least two.
 #' @param delta Planned mean difference, in the measurement units.
 #' @param sd Positive planning standard deviation; for paired designs use the SD of differences.
 #' @param alpha Significance level strictly between zero and one.
 #' @param type One-sample, two-sample, or paired t-test design.
-#' @param alternative Alternative hypothesis accepted by the delegated R test.
-#' @return A numeric summary, interval table, matrix, or planning result as described in Details.
+#' @param alternative Either `two.sided` or `one.sided` for power planning.
+#' @return A `power.htest` object with calculated power and the planning inputs.
 #' @examples
 #' mean_power(30, delta = 0.5)
+#' @family planning and utilities
 #' @export
 mean_power <- function(n, delta, sd = 1, alpha = 0.05, type = c("one.sample", "two.sample", "paired"), alternative = c("two.sided", "one.sided")) {
   .bc_scalar(n, "n", positive = TRUE); .bc_scalar(delta, "delta"); .bc_scalar(sd, "sd", positive = TRUE); .bc_scalar(alpha, "alpha", probability = TRUE)
@@ -814,26 +963,73 @@ mean_power <- function(n, delta, sd = 1, alpha = 0.05, type = c("one.sample", "t
 
 #' Sample size mean
 #'
-#' @details Rounds the R t-test sample-size solution up to a whole number and recomputes achieved power. Two-sample n is per group; paired sd describes pair differences. This is model-based planning, not a guarantee under arbitrary data distributions.
+#' @details Finds the smallest whole number (at least two) whose
+#' model-based t-test power attains the target. Two-sample sizes are per group;
+#' for paired designs, `sd` describes within-pair differences. Use a positive
+#' effect magnitude, in the planned rejection direction for a one-sided test.
+#' These calculations do not guarantee power under arbitrary distributions.
 #' @param delta Planned mean difference, in the measurement units.
 #' @param sd Positive planning standard deviation; for paired designs use the SD of differences.
 #' @param power Target power strictly between alpha and one.
 #' @param alpha Significance level strictly between zero and one.
 #' @param type One-sample, two-sample, or paired t-test design.
-#' @param alternative Alternative hypothesis accepted by the delegated R test.
-#' @return A numeric summary, interval table, matrix, or planning result as described in Details.
+#' @param alternative Either `two.sided` or `one.sided` for power planning.
+#' @return A one-row data frame with the minimum `n`, target and achieved power, and the planning inputs.
 #' @examples
 #' sample_size_mean(delta = 0.5)
+#' @family planning and utilities
 #' @export
 sample_size_mean <- function(delta, sd = 1, power = 0.8, alpha = 0.05, type = c("one.sample", "two.sample", "paired"), alternative = c("two.sided", "one.sided")) {
   .bc_scalar(delta, "delta", positive = TRUE); .bc_scalar(sd, "sd", positive = TRUE)
   .bc_scalar(power, "power", probability = TRUE); .bc_scalar(alpha, "alpha", probability = TRUE)
   if (power <= alpha) stop("Target power must exceed alpha.")
   type <- match.arg(type); alternative <- match.arg(alternative)
-  a <- stats::power.t.test(delta = delta, sd = sd, power = power, sig.level = alpha,
-    type = type, alternative = alternative, strict = TRUE)
-  n <- max(2, ceiling(a$n))
-  achieved <- mean_power(n, delta, sd, alpha, type, alternative)$power
+  # Two adjacent candidate sizes must be distinguishable as doubles.
+  limit <- 2^.Machine$double.digits - 1
+  no_size <- function()
+    stop("The required sample size cannot be represented as a whole number at this effect size and target power.",
+         call. = FALSE)
+  power_at <- function(n) {
+    p <- mean_power(n, delta, sd, alpha, type, alternative)$power
+    if (!is.finite(p)) no_size()
+    p
+  }
+  p2 <- power_at(2)
+  if (p2 >= power) {
+    n <- 2
+    achieved <- p2
+  } else {
+    a <- tryCatch(stats::power.t.test(delta = delta, sd = sd, power = power, sig.level = alpha,
+      type = type, alternative = alternative, strict = TRUE), error = function(e) NULL)
+    n <- if (is.null(a) || !is.finite(a$n)) limit else min(limit, max(3, ceiling(a$n)))
+    achieved <- power_at(n)
+    if (achieved < power) {
+      if (n == limit) no_size()
+      lo <- n
+      hi <- n + 1
+      achieved <- power_at(hi)
+      if (achieved < power) {
+        lo <- hi
+        hi <- limit
+        achieved <- power_at(hi)
+        if (achieved < power) no_size()
+      }
+    } else {
+      lo <- 2
+      hi <- n
+      if (n > 3 && power_at(n - 1) < power) lo <- n - 1
+    }
+    # Maintain an insufficient lower bound and a sufficient upper bound.
+    while (hi - lo > 1) {
+      mid <- lo + floor((hi - lo) / 2)
+      candidate <- power_at(mid)
+      if (candidate >= power) {
+        hi <- mid
+        achieved <- candidate
+      } else lo <- mid
+    }
+    n <- hi
+  }
   data.frame(n = n, target_power = power, achieved_power = achieved,
     delta = delta, sd = sd, alpha = alpha, type = type, alternative = alternative)
 }

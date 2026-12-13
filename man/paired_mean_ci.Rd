@@ -14,10 +14,9 @@ paired_mean_ci(x, y, conf = 0.95)
 \item{conf}{Confidence level strictly between zero and one.}
 }
 \value{
-A bambagana_interval data frame with estimate, lower, upper, conf,
-method and assumptions. Printing is concise; as.data.frame returns the
-numerical table, coef extracts the estimate, and confint extracts stored
-endpoints without recalculation. median_ci also returns minimum_coverage.
+A one-row \code{bambagana_interval} table for the mean of the position-matched differences \code{x - y}.
+Columns include \code{estimate}, \code{lower}, \code{upper}, \code{conf}, \code{method} and
+\code{assumptions}. \code{as.data.frame()} gives the stored numerical table.
 }
 \description{
 Paired mean ci
@@ -28,3 +27,17 @@ Pairs are matched by vector position. Differences are x minus y.
 \examples{
 paired_mean_ci(1:10, c(2, 4, 3, 6, 5, 8, 7, 10, 9, 12))
 }
+\seealso{
+Other confidence intervals: 
+\code{\link{correlation_ci}()},
+\code{\link{mean_difference_ci}()},
+\code{\link{mean_t_ci}()},
+\code{\link{mean_z_ci}()},
+\code{\link{median_ci}()},
+\code{\link{proportion_ci}()},
+\code{\link{proportion_difference_ci}()},
+\code{\link{sd_ci}()},
+\code{\link{variance_ci}()},
+\code{\link{variance_ratio_ci}()}
+}
+\concept{confidence intervals}

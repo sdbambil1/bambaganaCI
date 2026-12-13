@@ -12,7 +12,7 @@ ci_width(lower, upper)
 \item{upper}{Finite upper interval endpoint.}
 }
 \value{
-A numeric summary, interval table, matrix, or planning result as described in Details.
+A numeric scalar: \code{upper - lower}, in the original measurement units.
 }
 \description{
 Ci width
@@ -23,3 +23,11 @@ Width of a finite ordered interval, in the original measurement units.
 \examples{
 ci_width(18, 42)
 }
+\seealso{
+Other planning and utilities: 
+\code{\link{ci_contains}()},
+\code{\link{compare_mean_ci}()},
+\code{\link{mean_power}()},
+\code{\link{sample_size_mean}()}
+}
+\concept{planning and utilities}

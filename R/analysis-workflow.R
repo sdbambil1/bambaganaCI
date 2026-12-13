@@ -10,6 +10,9 @@
 #'   label is kept as that label. If a participant ID is itself a missing-value
 #'   code, change `na_strings` so the ID is not flagged as missing. Use
 #'   different labels for actual missing values and observed categories.
+#' A completely blank record is ambiguous and rejected: remove a separator
+#' line, or write an explicit missing code such as `NA` for a one-column record.
+#' Blank fields inside otherwise nonempty records are still treated as missing.
 #' @return A tabular input object. No rows are omitted.
 #' @examples
 #' file <- tempfile(fileext = ".csv")
@@ -33,8 +36,14 @@ bambagana_read <- function(input, source = NULL, na_strings = NULL) {
     }
     input <- path.expand(input)
     label <- basename(input)
-    widths <- utils::count.fields(input, sep = ",", quote = '"', comment.char = "")
+    widths <- utils::count.fields(input, sep = ",", quote = '"',
+                                 comment.char = "", blank.lines.skip = FALSE)
+    # count.fields() gives NA for physical lines continued inside a quote,
+    # and zero for a blank record outside quotes.
     widths <- widths[!is.na(widths)]
+    if (any(widths == 0L))
+      stop("CSV contains a blank record. Remove blank separator lines or encode a missing record explicitly (for example NA).",
+           call. = FALSE)
     if (length(widths) < 2L || any(widths != widths[1L])) {
       stop("CSV header and rows must have the same number of fields.", call. = FALSE)
     }
@@ -42,7 +51,7 @@ bambagana_read <- function(input, source = NULL, na_strings = NULL) {
     # changed before their roles are known.
     d <- utils::read.csv(input, check.names = FALSE, colClasses = "character",
                          row.names = NULL, na.strings = "", fill = FALSE,
-                         fileEncoding = "UTF-8-BOM")
+                         blank.lines.skip = FALSE, fileEncoding = "UTF-8-BOM")
     na_strings <- if (is.null(na_strings)) "NA" else setdiff(unique(na_strings), "")
   } else if (is.data.frame(input)) {
     if (!is.null(na_strings))

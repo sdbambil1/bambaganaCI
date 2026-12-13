@@ -24,14 +24,37 @@ correlation_test(
 \item{conf}{Confidence level strictly between zero and one.}
 }
 \value{
-An htest object from R or an explicitly identified chi-square test.
+An \code{htest} with the selected correlation estimate, test statistic and p-value. Only Pearson returns an interval, when there are at least four pairs.
 }
 \description{
 Correlation test
 }
 \details{
-Pearson inference assumes independent bivariate normal pairs; rank tests require independent pairs and their own null model. R tie warnings are retained.
+The Pearson t test tests zero population linear correlation
+for independent, bivariate normal pairs. For Spearman and Kendall,
+the reference null is independence of the two variables: for independently
+and identically distributed pairs, the second ranks are exchangeable across the first
+ranks under that null. A zero rank coefficient alone does not establish
+independence. Exact or asymptotic calculations and tie warnings follow
+R's \code{cor.test()}. Constant variables and a Pearson correlation that
+reaches +1 or -1 at numerical precision are rejected.
 }
 \examples{
 correlation_test(1:10, c(2, 4, 3, 6, 5, 8, 7, 10, 9, 12))
 }
+\seealso{
+Other hypothesis tests: 
+\code{\link{chisq_independence_test}()},
+\code{\link{mean_test}()},
+\code{\link{paired_mean_test}()},
+\code{\link{proportion_test}()},
+\code{\link{sign_test}()},
+\code{\link{two_mean_test}()},
+\code{\link{two_proportion_test}()},
+\code{\link{variance_ratio_test}()},
+\code{\link{variance_test}()},
+\code{\link{wilcoxon_one_test}()},
+\code{\link{wilcoxon_paired_test}()},
+\code{\link{wilcoxon_two_test}()}
+}
+\concept{hypothesis tests}

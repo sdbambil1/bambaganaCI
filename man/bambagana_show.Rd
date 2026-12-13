@@ -17,7 +17,7 @@ bambagana_show(
 
 \item{details}{Logical. Show the original technical output.}
 
-\item{digits}{Number of significant digits, from 1 to 15.}
+\item{digits}{Number of significant digits, from 1 to 22.}
 
 \item{title}{Optional character heading.}
 

@@ -14,6 +14,7 @@
 #' @examples
 #' set.seed(1998)
 #' mean_t_ci(rnorm(30, mean = 2, sd = 1))
+#' @family confidence intervals
 #' @export
 mean_t_ci <- function (x, conf = 0.95) 
 {

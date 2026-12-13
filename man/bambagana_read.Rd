@@ -27,6 +27,9 @@ A code matching an explicitly declared group, occasion or binary outcome
 label is kept as that label. If a participant ID is itself a missing-value
 code, change \code{na_strings} so the ID is not flagged as missing. Use
 different labels for actual missing values and observed categories.
+A completely blank record is ambiguous and rejected: remove a separator
+line, or write an explicit missing code such as \code{NA} for a one-column record.
+Blank fields inside otherwise nonempty records are still treated as missing.
 }
 \examples{
 file <- tempfile(fileext = ".csv")

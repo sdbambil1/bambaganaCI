@@ -30,10 +30,9 @@ proportion_difference_ci(
 \item{method}{Interval method: legacy R or Newcombe's score method.}
 }
 \value{
-A bambagana_interval data frame with estimate, lower, upper, conf,
-method and assumptions. Printing is concise; as.data.frame returns the
-numerical table, coef extracts the estimate, and confint extracts stored
-endpoints without recalculation. median_ci also returns minimum_coverage.
+A one-row \code{bambagana_interval} table for the first success probability minus the second, on the proportion scale.
+Columns include \code{estimate}, \code{lower}, \code{upper}, \code{conf}, \code{method} and
+\code{assumptions}. \code{as.data.frame()} gives the stored numerical table.
 }
 \description{
 Proportion difference ci
@@ -49,3 +48,17 @@ correction.
 \examples{
 proportion_difference_ci(40, 100, 25, 100)
 }
+\seealso{
+Other confidence intervals: 
+\code{\link{correlation_ci}()},
+\code{\link{mean_difference_ci}()},
+\code{\link{mean_t_ci}()},
+\code{\link{mean_z_ci}()},
+\code{\link{median_ci}()},
+\code{\link{paired_mean_ci}()},
+\code{\link{proportion_ci}()},
+\code{\link{sd_ci}()},
+\code{\link{variance_ci}()},
+\code{\link{variance_ratio_ci}()}
+}
+\concept{confidence intervals}

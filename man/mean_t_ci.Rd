@@ -30,3 +30,17 @@ unrepresentable results produce an error.
 set.seed(1998)
 mean_t_ci(rnorm(30, mean = 2, sd = 1))
 }
+\seealso{
+Other confidence intervals: 
+\code{\link{correlation_ci}()},
+\code{\link{mean_difference_ci}()},
+\code{\link{mean_z_ci}()},
+\code{\link{median_ci}()},
+\code{\link{paired_mean_ci}()},
+\code{\link{proportion_ci}()},
+\code{\link{proportion_difference_ci}()},
+\code{\link{sd_ci}()},
+\code{\link{variance_ci}()},
+\code{\link{variance_ratio_ci}()}
+}
+\concept{confidence intervals}

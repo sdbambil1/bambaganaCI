@@ -36,3 +36,11 @@ scores <- c(2, 3, 4, 6, 8, 9, 11, 15)
 compare_mean_ci(scores, B = 499,
                 methods = c("percentile", "basic", "t"))
 }
+\seealso{
+Other planning and utilities: 
+\code{\link{ci_contains}()},
+\code{\link{ci_width}()},
+\code{\link{mean_power}()},
+\code{\link{sample_size_mean}()}
+}
+\concept{planning and utilities}

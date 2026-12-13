@@ -27,14 +27,34 @@ two_mean_test(
 \item{var_equal}{Logical; assume equal variances for pooled t inference.}
 }
 \value{
-An htest object from R or an explicitly identified chi-square test.
+An \code{htest} (with a package display subclass) with the t statistic, p-value, group means and interval for their population mean difference.
 }
 \description{
 Two mean test
 }
 \details{
-Welch two-sample t test by default. Pooled inference assumes equal population variances; groups must be independent.
+Tests whether mean(x) minus mean(y) equals \code{mu}. Observations
+must be independent within and between groups. Welch's default reference
+distribution is approximate and does not assume equal variances. For small
+groups, strong skew or outliers can make the t approximation unreliable.
+The pooled test is exact for normal groups with equal positive variances.
 }
 \examples{
 two_mean_test(1:10, 3:14)
 }
+\seealso{
+Other hypothesis tests: 
+\code{\link{chisq_independence_test}()},
+\code{\link{correlation_test}()},
+\code{\link{mean_test}()},
+\code{\link{paired_mean_test}()},
+\code{\link{proportion_test}()},
+\code{\link{sign_test}()},
+\code{\link{two_proportion_test}()},
+\code{\link{variance_ratio_test}()},
+\code{\link{variance_test}()},
+\code{\link{wilcoxon_one_test}()},
+\code{\link{wilcoxon_paired_test}()},
+\code{\link{wilcoxon_two_test}()}
+}
+\concept{hypothesis tests}

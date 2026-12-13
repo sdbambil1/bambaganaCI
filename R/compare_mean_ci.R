@@ -16,6 +16,7 @@
 #' scores <- c(2, 3, 4, 6, 8, 9, 11, 15)
 #' compare_mean_ci(scores, B = 499,
 #'                 methods = c("percentile", "basic", "t"))
+#' @family planning and utilities
 #' @export
 compare_mean_ci <- function(
     x, B = 2000, conf = 0.95,

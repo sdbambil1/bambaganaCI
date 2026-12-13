@@ -9,7 +9,7 @@
 \arguments{
 \item{x}{A bambagana_interval result.}
 
-\item{digits}{Significant digits for the displayed values, at least 1.}
+\item{digits}{Significant digits for the displayed values, from 1 to 22.}
 
 \item{...}{Additional arguments, reserved for generic compatibility.}
 }

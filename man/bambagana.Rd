@@ -35,7 +35,8 @@ proportion units, and group comparisons are formatted for interactive use.
 
 Use bambagana("methods") or bambagana("help") for common analyses.
 For proportions, c(65, 100) represents 65 successes in 100 trials.
-For paired observations, supply vectors in corresponding order.
+For paired observations, supply vectors in corresponding order. The
+contrast is the first vector minus the second: use \verb{after, before} for change.
 
 For the one- and two-sample mean test commands, the printed significance
 threshold is one minus the requested confidence level. Use

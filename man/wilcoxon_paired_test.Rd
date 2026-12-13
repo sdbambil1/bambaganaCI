@@ -18,7 +18,7 @@ wilcoxon_paired_test(x, y, mu = 0, alternative = "two.sided", exact = NULL)
 \item{exact}{NULL for R default, or logical requesting exact rank-test calculations where supported.}
 }
 \value{
-An htest object from R or an explicitly identified chi-square test.
+An \code{htest} with signed-rank statistic and p-value for the position-matched differences.
 }
 \description{
 Wilcoxon paired test
@@ -29,3 +29,19 @@ Paired signed-rank test: independent pairs with symmetric differences. Ties and 
 \examples{
 wilcoxon_paired_test(1:10, 2 * (1:10))
 }
+\seealso{
+Other hypothesis tests: 
+\code{\link{chisq_independence_test}()},
+\code{\link{correlation_test}()},
+\code{\link{mean_test}()},
+\code{\link{paired_mean_test}()},
+\code{\link{proportion_test}()},
+\code{\link{sign_test}()},
+\code{\link{two_mean_test}()},
+\code{\link{two_proportion_test}()},
+\code{\link{variance_ratio_test}()},
+\code{\link{variance_test}()},
+\code{\link{wilcoxon_one_test}()},
+\code{\link{wilcoxon_two_test}()}
+}
+\concept{hypothesis tests}

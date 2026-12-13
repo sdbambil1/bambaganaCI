@@ -65,3 +65,4 @@ result <- bootstrap_mean_ci(c(10, 20, 30, 40, 50))
 result
 c(lower = result$lower, upper = result$upper)
 }
+\concept{bootstrap methods}

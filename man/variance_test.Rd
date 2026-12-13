@@ -14,7 +14,7 @@ variance_test(x, sigma2 = 1, alternative = c("two.sided", "less", "greater"))
 \item{alternative}{Alternative hypothesis accepted by the delegated R test.}
 }
 \value{
-An htest object from R or an explicitly identified chi-square test.
+An \code{htest} with chi-square statistic, degrees of freedom, sample variance and p-value.
 }
 \description{
 Variance test
@@ -25,3 +25,19 @@ Exact chi-square test of a positive population variance under independent normal
 \examples{
 variance_test(1:10, sigma2 = 9)
 }
+\seealso{
+Other hypothesis tests: 
+\code{\link{chisq_independence_test}()},
+\code{\link{correlation_test}()},
+\code{\link{mean_test}()},
+\code{\link{paired_mean_test}()},
+\code{\link{proportion_test}()},
+\code{\link{sign_test}()},
+\code{\link{two_mean_test}()},
+\code{\link{two_proportion_test}()},
+\code{\link{variance_ratio_test}()},
+\code{\link{wilcoxon_one_test}()},
+\code{\link{wilcoxon_paired_test}()},
+\code{\link{wilcoxon_two_test}()}
+}
+\concept{hypothesis tests}

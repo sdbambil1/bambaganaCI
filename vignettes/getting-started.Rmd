@@ -86,6 +86,10 @@ scores <- c(8, 10, 12, 9, 15, 11, 13, 10, 14, 12)
 describe_numeric(scores)
 ```
 
+If the scores are in a data frame or tibble named `data`, use
+`data[["score"]]` to extract the column as a vector. `data["score"]`
+keeps it as a one-column table instead.
+
 The mean summarizes the ordinary average; the standard deviation describes
 variation between observations. The standard error of the mean describes
 uncertainty in the estimated mean. These are different quantities.
@@ -170,6 +174,25 @@ equals 10; the alternative states that it differs from 10.
 
 ```{r}
 mean_test(scores, mu = 10)
+```
+
+For a report, extract the stored numbers rather than copying a rounded
+console display. Keep the estimate and interval together. Standard test
+objects have named fields; some methods do not calculate an interval or
+estimate, and then the corresponding field is absent.
+
+```{r reporting-objects}
+interval_result <- mean_t_ci(scores)
+coef(interval_result)
+confint(interval_result)
+as.data.frame(interval_result)
+
+test_result <- mean_test(scores, mu = 10)
+data.frame(statistic = unname(test_result$statistic),
+           p_value = test_result$p.value,
+           estimate = unname(test_result$estimate),
+           lower = test_result$conf.int[1L],
+           upper = test_result$conf.int[2L])
 ```
 
 The p-value measures how unusual the observed test statistic

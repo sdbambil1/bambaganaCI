@@ -59,27 +59,8 @@ as.data.frame.mean_ci <- function(x, row.names = NULL, optional = FALSE, ...) {
 
 print.mean_t_ci <- function(x, digits = 4L, ...) {
 
-  dots <- list(...)
-
-  details <- if (is.null(dots$details)) {
-    FALSE
-  } else {
-    dots$details
-  }
-
-  if (!is.logical(details) ||
-      length(details) != 1L ||
-      is.na(details)) {
-    stop("details must be TRUE or FALSE.")
-  }
-
-  if (!is.numeric(digits) ||
-      length(digits) != 1L ||
-      !is.finite(digits) ||
-      digits != floor(digits) ||
-      digits < 1L || digits > 15L) {
-    stop("digits must be a whole number between 1 and 15.")
-  }
+  details <- .bc_display_details(list(...)$details, null_default = TRUE)
+  .bc_display_digits(digits)
 
   bambagana_show(
     x,

@@ -1,21 +1,16 @@
 #' Display a confidence interval
 #' @param x A bambagana_interval result.
-#' @param digits Significant digits for the displayed values, at least 1.
+#' @param digits Significant digits for the displayed values, from 1 to 22.
 #' @param ... Additional arguments, reserved for generic compatibility.
 #' @return x invisibly. No stored values are changed.
 #' @export
 print.bambagana_interval <- function(x, digits = 4L, ...) {
-    details <- list(...)$details
-    if (is.null(details)) 
-        details <- FALSE
-    if (!is.logical(details) || length(details) != 1L || is.na(details)) 
-        stop("details must be TRUE or FALSE.")
-    if (FALSE) {
-        bambagana_show(x, digits = digits)
-        return(invisible(x))
-    }
-    if (!is.numeric(digits) || length(digits) != 1L || !is.finite(digits) || digits < 1 || digits > 22 || digits != floor(digits)) 
-        stop("digits must be a whole number between 1 and 22.")
+  .bc_display_details(list(...)$details, null_default = TRUE)
+  .bc_display_digits(digits)
+  .bc_print_interval(x, digits, ...)
+}
+
+.bc_print_interval <- function(x, digits, ...) {
     if (nrow(x) != 1L || !all(c("estimate", "lower", "upper", "conf", "method", "assumptions") %in% names(x))) {
         print(as.data.frame(x), digits = digits, ...)
         return(invisible(x))

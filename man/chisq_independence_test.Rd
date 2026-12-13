@@ -12,7 +12,7 @@ chisq_independence_test(counts, correct = TRUE)
 \item{correct}{Logical; request continuity correction where applicable.}
 }
 \value{
-An htest object from R or an explicitly identified chi-square test.
+An \code{htest} with chi-square statistic, degrees of freedom, p-value and observed and fitted counts.
 }
 \description{
 Chisq independence test
@@ -23,3 +23,19 @@ Chi-square test of independence for count tables from independent units. Sparse-
 \examples{
 chisq_independence_test(matrix(c(20, 30, 35, 15), 2))
 }
+\seealso{
+Other hypothesis tests: 
+\code{\link{correlation_test}()},
+\code{\link{mean_test}()},
+\code{\link{paired_mean_test}()},
+\code{\link{proportion_test}()},
+\code{\link{sign_test}()},
+\code{\link{two_mean_test}()},
+\code{\link{two_proportion_test}()},
+\code{\link{variance_ratio_test}()},
+\code{\link{variance_test}()},
+\code{\link{wilcoxon_one_test}()},
+\code{\link{wilcoxon_paired_test}()},
+\code{\link{wilcoxon_two_test}()}
+}
+\concept{hypothesis tests}

@@ -106,7 +106,7 @@
       "compare means" =
         "bambagana('compare means', group_A, group_B)",
       "paired" =
-        "bambagana('paired', before, after)",
+        "bambagana('paired', after, before)",
       "proportion" =
         "bambagana('proportion', c(65, 100))",
       "compare proportions" =
@@ -218,7 +218,7 @@
     "compare means" = "var_equal",
     "paired" = character(),
     "proportion" = "method",
-    "compare proportions" = "correct",
+    "compare proportions" = c("correct", "method"),
     "bootstrap" = c("B", "method"),
     "test mean" = c("mu", "alternative"),
     "test two means" = c("mu", "alternative", "var_equal"),
@@ -284,7 +284,7 @@
         "compare means" =
           "bambagana('compare means', group_A, group_B)",
         "paired" =
-          "bambagana('paired', before, after)",
+          "bambagana('paired', after, before)",
         "compare proportions" =
           paste0(
             "bambagana('compare proportions', ",
@@ -334,7 +334,7 @@
       if (length(x) != length(y)) {
         fail(
           "Paired samples must have the same length.",
-          "bambagana('paired', before, after)"
+          "bambagana('paired', after, before)"
         )
       }
       do.call(
@@ -704,7 +704,8 @@
 #'
 #' Use bambagana("methods") or bambagana("help") for common analyses.
 #' For proportions, c(65, 100) represents 65 successes in 100 trials.
-#' For paired observations, supply vectors in corresponding order.
+#' For paired observations, supply vectors in corresponding order. The
+#' contrast is the first vector minus the second: use `after, before` for change.
 #'
 #' For the one- and two-sample mean test commands, the printed significance
 #' threshold is one minus the requested confidence level. Use
@@ -986,8 +987,8 @@ bambagana <- function(task, ..., display = TRUE) {
           sep = ""
         )
 
-        # Preserve any function-specific print methods.
-        .bc_emit_print(result)
+        if (technical_name == "sign_test") .bc_emit_view(bambagana_show(result))
+        else .bc_emit_print(result)
       }
 
       if (!display) return(result)

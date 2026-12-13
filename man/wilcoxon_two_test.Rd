@@ -18,7 +18,7 @@ wilcoxon_two_test(x, y, mu = 0, alternative = "two.sided", exact = NULL)
 \item{exact}{NULL for R default, or logical requesting exact rank-test calculations where supported.}
 }
 \value{
-An htest object from R or an explicitly identified chi-square test.
+An \code{htest} with rank-sum statistic and p-value for independent groups.
 }
 \description{
 Wilcoxon two test
@@ -29,3 +29,19 @@ Rank-sum test for independent groups. A location-shift or median interpretation 
 \examples{
 wilcoxon_two_test(1:10, 13:24)
 }
+\seealso{
+Other hypothesis tests: 
+\code{\link{chisq_independence_test}()},
+\code{\link{correlation_test}()},
+\code{\link{mean_test}()},
+\code{\link{paired_mean_test}()},
+\code{\link{proportion_test}()},
+\code{\link{sign_test}()},
+\code{\link{two_mean_test}()},
+\code{\link{two_proportion_test}()},
+\code{\link{variance_ratio_test}()},
+\code{\link{variance_test}()},
+\code{\link{wilcoxon_one_test}()},
+\code{\link{wilcoxon_paired_test}()}
+}
+\concept{hypothesis tests}

@@ -14,7 +14,7 @@ correlation_estimate(x, y, method = c("pearson", "spearman", "kendall"))
 \item{method}{Method selected from the choices in the function signature.}
 }
 \value{
-A numeric summary, interval table, matrix, or planning result as described in Details.
+A numeric scalar: the requested sample correlation or rank association.
 }
 \description{
 Correlation estimate
@@ -25,3 +25,11 @@ Pearson linear correlation or Spearman/Kendall rank association. Correlation doe
 \examples{
 correlation_estimate(1:10, 2 * (1:10))
 }
+\seealso{
+Other descriptive statistics: 
+\code{\link{covariance_estimate}()},
+\code{\link{describe_numeric}()},
+\code{\link{mc_se}()},
+\code{\link{mean_se}()}
+}
+\concept{descriptive statistics}

@@ -42,7 +42,7 @@ In the example above, replace `"04,after,84"` with `"04,after,NA"` and rerun it.
 
 If a complete-pair analysis is appropriate, add `missing = "omit"` to the `bambagana_check()` call and rerun. You should see **3 pairs used**, with **6 of the 8 rows used**. Both rows for participant 04 are left out. The audit's `excluded_pairs` counts participants; `exclusion_counts` counts rows. If the follow-up row is absent altogether, just one observed row is left out.
 
-CSV blanks and `NA` are recognised by default. If your file uses another code, declare it in `bambagana_read()`, for example `bambagana_read(csv, na_strings = c("NA", "MISSING"))`. The [worked vignette](vignettes/checked-analysis.Rmd) shows how to compare intervals and assess sensitivity to an inclusion rule.
+Blank fields and `NA` are recognised by default. A fully blank record is rejected rather than silently skipped. In a one-column CSV, write `NA` for a missing observation. If your file uses another code, declare it in `bambagana_read()`, for example `bambagana_read(csv, na_strings = c("NA", "MISSING"))`. The [worked vignette](vignettes/checked-analysis.Rmd) shows how to compare intervals and assess sensitivity to an inclusion rule.
 
 ## Install
 
@@ -54,6 +54,16 @@ If you don’t already have `remotes`, first run `install.packages("remotes")`.
 remotes::install_github("sdbambil1/bambaganaCI", ref = "consolidated-inference", upgrade = "never")
 ```
 
+The branch install does not build vignettes. Start with the [online checked-analysis walkthrough](vignettes/checked-analysis.Rmd).
+To open the installed vignette in R, download the `exact-candidate-source` artifact from a [successful exact-archive run for PR #4](https://github.com/sdbambil1/bambaganaCI/actions/workflows/cran-submission-candidate.yml?query=branch%3Aconsolidated-inference), unzip it and install the built tarball:
+
+```r
+install.packages("path/to/bambaganaCI_0.3.8.tar.gz", repos = NULL, type = "source")
+vignette("checked-analysis", package = "bambaganaCI")
+```
+
+If `boot` is missing, install it before the tarball. Once v0.3.8 is published, use its release archive for the same installation.
+
 **v0.3.7 is the published GitHub release.** For that version:
 
 ```r
@@ -64,11 +74,15 @@ remotes::install_github("sdbambil1/bambaganaCI", ref = "v0.3.7", upgrade = "neve
 
 The task menu and direct functions remain available. For example, `bambagana("confidence interval", scores)` calls the one-sample t interval; the equivalent direct call is `mean_t_ci(scores)`. That task name is an alias, not a recommendation based on the sample.
 
+On a data frame or tibble, use `data[["score"]]` to pass one column to a vector method. The direct paired command subtracts its **second** vector from its **first**. If two columns are already matched by row, use `bambagana("paired", after, before)` to estimate **after minus before**, as in the ID-matched example above. Reversing the vectors estimates **before minus after**.
+
+For independent proportions, `bambagana("compare proportions", c(2, 20), c(0, 20), method = "newcombe")` selects the same score interval as the direct function. Omitting `method` retains the legacy interval.
+
 ```r
 bambagana("methods")         # Common tasks and example calls
 bambagana("all functions")   # The original 40 statistical functions and their arguments
 ?bambagana                  # Interface, inputs and return values
-vignette("checked-analysis", package = "bambaganaCI") # Walk through the checked workflow
+bambagana_catalog("confidence") # Find functions for a specific task
 ```
 
 Use `display = FALSE` to save a result without its informational summary. Warnings and errors remain visible. The checked workflow does not cover complex survey data, clustered samples or general repeated measures.

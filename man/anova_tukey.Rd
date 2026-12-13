@@ -12,7 +12,7 @@ anova_tukey(model, conf = 0.95)
 \item{conf}{Confidence level strictly between zero and one.}
 }
 \value{
-A numeric summary, interval table, matrix, or planning result as described in Details.
+A \code{TukeyHSD} object with pairwise differences, simultaneous interval limits and adjusted p-values.
 }
 \description{
 Anova tukey
@@ -23,3 +23,11 @@ Tukey simultaneous pairwise comparisons using a single-stratum aov model. Inheri
 \examples{
 anova_tukey(anova_oneway(c(1:5, 3:7), rep(c("A", "B"), each = 5)))
 }
+\seealso{
+Other regression and ANOVA: 
+\code{\link{anova_oneway}()},
+\code{\link{ols_coef_ci}()},
+\code{\link{ols_fit}()},
+\code{\link{ols_predict_ci}()}
+}
+\concept{regression and ANOVA}

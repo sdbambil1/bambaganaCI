@@ -16,7 +16,7 @@ mean_test(x, mu = 0, alternative = "two.sided", conf = 0.95)
 \item{conf}{Confidence level strictly between zero and one.}
 }
 \value{
-An htest object from R or an explicitly identified chi-square test.
+An \code{htest} with t statistic, degrees of freedom, p-value, sample mean and interval for the population mean.
 }
 \description{
 Mean test
@@ -27,3 +27,19 @@ One-sample t test. Exact for independent normal observations with positive varia
 \examples{
 mean_test(1:10, mu = 5)
 }
+\seealso{
+Other hypothesis tests: 
+\code{\link{chisq_independence_test}()},
+\code{\link{correlation_test}()},
+\code{\link{paired_mean_test}()},
+\code{\link{proportion_test}()},
+\code{\link{sign_test}()},
+\code{\link{two_mean_test}()},
+\code{\link{two_proportion_test}()},
+\code{\link{variance_ratio_test}()},
+\code{\link{variance_test}()},
+\code{\link{wilcoxon_one_test}()},
+\code{\link{wilcoxon_paired_test}()},
+\code{\link{wilcoxon_two_test}()}
+}
+\concept{hypothesis tests}

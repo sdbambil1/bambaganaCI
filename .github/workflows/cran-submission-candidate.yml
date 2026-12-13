@@ -11,9 +11,6 @@ concurrency:
   group: exact-candidate-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-env:
-  _R_CHECK_CRAN_INCOMING_REMOTE_: "false"
-
 jobs:
   archive:
     runs-on: ubuntu-latest
@@ -39,6 +36,7 @@ jobs:
           mv "$archive" candidate/
           git rev-parse HEAD > candidate/source-commit.txt
           (cd candidate && sha256sum "$archive" > SHA256SUMS)
+          cat candidate/source-commit.txt candidate/SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: exact-candidate-source

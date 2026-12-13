@@ -10,7 +10,7 @@ mean_se(x)
 \item{x}{Real numeric vector of finite observations.}
 }
 \value{
-A numeric summary, interval table, matrix, or planning result as described in Details.
+A numeric scalar: the sample SD divided by the square root of the sample size.
 }
 \description{
 Mean se
@@ -21,3 +21,11 @@ Estimated standard error of an independent sample mean. Finite population varian
 \examples{
 mean_se(1:10)
 }
+\seealso{
+Other descriptive statistics: 
+\code{\link{correlation_estimate}()},
+\code{\link{covariance_estimate}()},
+\code{\link{describe_numeric}()},
+\code{\link{mc_se}()}
+}
+\concept{descriptive statistics}

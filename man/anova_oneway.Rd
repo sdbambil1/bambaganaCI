@@ -12,7 +12,7 @@ anova_oneway(x, group)
 \item{group}{Group labels, one per observation.}
 }
 \value{
-A fitted R model.
+An \code{aov} object for the one-way model; \code{summary()} gives its ANOVA table.
 }
 \description{
 Anova oneway
@@ -23,3 +23,11 @@ One-way classical ANOVA with independent normal errors and common positive varia
 \examples{
 anova_oneway(c(1:5, 3:7), rep(c("A", "B"), each = 5))
 }
+\seealso{
+Other regression and ANOVA: 
+\code{\link{anova_tukey}()},
+\code{\link{ols_coef_ci}()},
+\code{\link{ols_fit}()},
+\code{\link{ols_predict_ci}()}
+}
+\concept{regression and ANOVA}

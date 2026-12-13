@@ -12,14 +12,24 @@ ols_coef_ci(model, conf = 0.95)
 \item{conf}{Confidence level strictly between zero and one.}
 }
 \value{
-A numeric summary, interval table, matrix, or planning result as described in Details.
+A matrix of lower and upper limits with one row per regression coefficient.
 }
 \description{
 Ols coef ci
 }
 \details{
-Classical coefficient t intervals for a full-rank lm model. These are not heteroscedasticity-robust or clustered intervals.
+Classical coefficient t intervals for a full-rank linear model
+with positive, representable residual variance. These are not robust to
+heteroscedasticity or clustering.
 }
 \examples{
 ols_coef_ci(ols_fit(mpg ~ wt, mtcars))
 }
+\seealso{
+Other regression and ANOVA: 
+\code{\link{anova_oneway}()},
+\code{\link{anova_tukey}()},
+\code{\link{ols_fit}()},
+\code{\link{ols_predict_ci}()}
+}
+\concept{regression and ANOVA}
