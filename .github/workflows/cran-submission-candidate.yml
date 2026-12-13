@@ -52,7 +52,7 @@ jobs:
       matrix:
         include:
           - os: ubuntu-22.04
-            r: '4.2.2'
+            r: '4.2.0'
           - os: ubuntu-latest
             r: release
           - os: ubuntu-latest

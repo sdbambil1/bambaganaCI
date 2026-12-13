@@ -122,7 +122,7 @@ settings and outputs separately. It does not replace the results above.
 
 ## Scale and minimum supported R
 
-The same exact candidate is also checked on R 4.2.2, the minimum supported
+The same exact candidate is also checked on R 4.2.0, the minimum supported
 version. Wilcoxon tests with ties are checked against the installed
 version of R: [R 4.6.0 added conditional exact inference with ties](https://cran.r-project.org/bin/windows/base/NEWS.R-4.6.2patched.html).
 The tests retain the delegated default and check exact rank-sum results

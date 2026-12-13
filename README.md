@@ -8,7 +8,7 @@ The aim is to simplify the use of statistics without oversimplifying the statist
 
 ## Installation
 
-Use R 4.2.2 or later. Choose one installation route.
+The v0.3.8 downloads below require R 4.2.2 or later. The development version requires R 4.2.0 or later.
 
 **Release archive (includes vignettes).** Install the [built v0.3.8 archive](https://github.com/sdbambil1/bambaganaCI/releases/download/v0.3.8/bambaganaCI_0.3.8.tar.gz):
 
