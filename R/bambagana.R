@@ -1,4 +1,5 @@
-# Console output helpers. Statistical calculations and returned objects are unchanged.
+# Dispatcher output is sent only as messages. The presentation boundary
+# captures stdout locally without intercepting warnings or errors.
 # Informational output uses message() and can be suppressed with suppressMessages().
 .bc_emit <- function(..., sep = " ") {
   values <- paste(..., sep = sep, collapse = sep)
@@ -6,16 +7,21 @@
   invisible(NULL)
 }
 
-.bc_emit_print <- function(x, ...) {
-  lines <- utils::capture.output(print(x, ...))
+.bc_emit_lines <- function(lines) {
   if (length(lines)) message(paste(lines, collapse = "\n"))
+  invisible(NULL)
+}
+
+.bc_emit_result <- function(x) {
+  # Let R render the result within capture.output(), including its S3 method.
+  .bc_emit_lines(utils::capture.output(x))
   invisible(x)
 }
 
 .bc_emit_view <- function(expr) {
-  lines <- utils::capture.output(force(expr))
-  if (length(lines)) message(paste(lines, collapse = "\n"))
-  invisible(NULL)
+  # The interactive renderer supplies its own output; do not auto-print the
+  # object it returns, even if the renderer's return value is visible.
+  .bc_emit_lines(utils::capture.output(invisible(force(expr))))
 }
 
 
@@ -666,7 +672,7 @@
 
     # Preserve specialized count, percentage-point,
     # comparison, and bootstrap displays.
-    .bc_emit_print(result)
+    .bc_emit_result(result)
   }
 
   if (task == "test two means") {
@@ -713,9 +719,11 @@
 #' a verdict.
 #'
 #' Use display = FALSE to suppress interface messages while retrieving results.
-#' Alternatively, suppressMessages() suppresses informational messages but
-#' retains warnings and errors. Explicit printing or automatic printing of a
-#' visible result at the R console is separate from interface messages.
+#' Alternatively, `suppressMessages()` suppresses informational messages but
+#' retains warnings and errors. The dispatcher itself writes no standard
+#' output. Assign the return value if using `display = FALSE` in a script.
+#' Explicit printing, [bambagana_show()], and auto-printing a visible result
+#' at the R prompt are separate from the dispatcher messages.
 #' @examples
 #' x <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)
 #' y <- c(71, 79, 75, 82, 77, 85, 80, 74, 78, 81)
@@ -904,11 +912,7 @@ bambagana <- function(task, ..., display = TRUE) {
           sep = ""
         )
 
-        .bc_emit_print(
-          inventory,
-          row.names = FALSE,
-          right = FALSE
-        )
+        .bc_emit_view(.bc_show_table(inventory))
 
         .bc_emit(
           "\nExample:\n",
@@ -988,7 +992,7 @@ bambagana <- function(task, ..., display = TRUE) {
         )
 
         if (technical_name == "sign_test") .bc_emit_view(bambagana_show(result))
-        else .bc_emit_print(result)
+        else .bc_emit_result(result)
       }
 
       if (!display) return(result)

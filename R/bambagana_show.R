@@ -12,10 +12,19 @@
   details
 }
 
+# Private interactive renderer. The dispatcher captures this output before
+# using it as a message.
+.bc_show_table <- function(x) {
+  print(x, row.names = FALSE, right = FALSE)
+  invisible(x)
+}
+
 #' Display a bambaganaCI Statistical Result
 #'
-#' Provides a consistent console display of statistical results
-#' without modifying the underlying object.
+#' Explicitly prints a statistical result to the console without modifying it.
+#' Use `capture.output()` to collect this display rather than printing it.
+#' Calculations do not call this display automatically. The [bambagana()]
+#' dispatcher captures it and emits suppressible messages instead.
 #' @param result A statistical result object.
 #' @param details Logical. Show the original technical output.
 #' @param digits Number of significant digits, from 1 to 22.
@@ -83,7 +92,7 @@ bambagana_show <- function(result, details = FALSE,
 
   if (inherits(result, "bambagana_interval")) {
     if (!is.null(title)) heading(title)
-    return(invisible(.bc_print_interval(result, digits)))
+    return(invisible(print.bambagana_interval(result, digits)))
   }
 
   if (is.null(title)) {
@@ -152,7 +161,7 @@ bambagana_show <- function(result, details = FALSE,
       check.names = FALSE
     )
 
-    print(values, row.names = FALSE, right = FALSE)
+    .bc_show_table(values)
 
     p <- tab[["Pr(>F)"]][1L]
 
@@ -200,7 +209,7 @@ bambagana_show <- function(result, details = FALSE,
       check.names = FALSE
     )
 
-    print(values, row.names = FALSE, right = FALSE)
+    .bc_show_table(values)
 
     cat("\nModel fit:\n")
     field("Observations", as.character(stats::nobs(result)))

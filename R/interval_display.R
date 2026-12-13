@@ -7,47 +7,43 @@
 print.bambagana_interval <- function(x, digits = 4L, ...) {
   .bc_display_details(list(...)$details, null_default = TRUE)
   .bc_display_digits(digits)
-  .bc_print_interval(x, digits, ...)
-}
-
-.bc_print_interval <- function(x, digits, ...) {
-    if (nrow(x) != 1L || !all(c("estimate", "lower", "upper", "conf", "method", "assumptions") %in% names(x))) {
-        print(as.data.frame(x), digits = digits, ...)
-        return(invisible(x))
-    }
-    method_labels <- c(wilson = "Wilson", exact = "Exact binomial", `known-sigma z` = "Known-sigma z", `order-statistic median` = "Order-statistic", 
-        `chi-square variance` = "Chi-square", `chi-square SD` = "Chi-square", `Welch t difference` = "Welch t", `pooled t difference` = "Pooled t", 
-        `paired t difference` = "Paired t", `R two-proportion difference` = "Asymptotic two-proportion", `F variance ratio` = "F", 
-        `Fisher-z Pearson correlation` = "Fisher-z")
-    method <- unname(method_labels[x$method])
-    if (is.na(method)) 
-        method <- x$method
-    parameter <- attr(x, "parameter")
-    if (is.null(parameter)) 
-        parameter <- "estimate"
-    cat(format(100 * x$conf, trim = TRUE), "% ", method, " confidence interval for ", parameter, "\n", sep = "")
-    context <- attr(x, "context")
-    if (length(context)) 
-        cat(paste(paste(names(context), context, sep = ": "), collapse = " | "), "\n")
-    scale <- attr(x, "display_scale")
-    percent <- identical(scale, "percent")
-    points <- identical(scale, "percentage points")
-    factor <- if (percent || points) 
-        100
-    else 1
-    suffix <- if (percent) 
-        "%"
-    else if (points) 
-        " percentage points"
-    else ""
-    display <- function(value) paste0(format(value * factor, digits = digits, trim = TRUE), suffix)
-    cat("Estimate: ", display(x$estimate), "\n", sep = "")
-    cat("Interval: [", display(x$lower), ", ", display(x$upper), "]\n", sep = "")
-    if ("minimum_coverage" %in% names(x)) 
-        cat("Continuous-model minimum coverage: ", format(100 * x$minimum_coverage, digits = digits, trim = TRUE), "%\n", 
-            sep = "")
-    cat("Assumptions: ", x$assumptions, "\n", sep = "")
-    invisible(x)
+  if (nrow(x) != 1L || !all(c("estimate", "lower", "upper", "conf", "method", "assumptions") %in% names(x))) {
+      print(as.data.frame(x), digits = digits, ...)
+      return(invisible(x))
+  }
+  method_labels <- c(wilson = "Wilson", exact = "Exact binomial", `known-sigma z` = "Known-sigma z", `order-statistic median` = "Order-statistic",
+      `chi-square variance` = "Chi-square", `chi-square SD` = "Chi-square", `Welch t difference` = "Welch t", `pooled t difference` = "Pooled t",
+      `paired t difference` = "Paired t", `R two-proportion difference` = "Asymptotic two-proportion", `F variance ratio` = "F",
+      `Fisher-z Pearson correlation` = "Fisher-z")
+  method <- unname(method_labels[x$method])
+  if (is.na(method))
+      method <- x$method
+  parameter <- attr(x, "parameter")
+  if (is.null(parameter))
+      parameter <- "estimate"
+  cat(format(100 * x$conf, trim = TRUE), "% ", method, " confidence interval for ", parameter, "\n", sep = "")
+  context <- attr(x, "context")
+  if (length(context))
+      cat(paste(paste(names(context), context, sep = ": "), collapse = " | "), "\n")
+  scale <- attr(x, "display_scale")
+  percent <- identical(scale, "percent")
+  points <- identical(scale, "percentage points")
+  factor <- if (percent || points)
+      100
+  else 1
+  suffix <- if (percent)
+      "%"
+  else if (points)
+      " percentage points"
+  else ""
+  display <- function(value) paste0(format(value * factor, digits = digits, trim = TRUE), suffix)
+  cat("Estimate: ", display(x$estimate), "\n", sep = "")
+  cat("Interval: [", display(x$lower), ", ", display(x$upper), "]\n", sep = "")
+  if ("minimum_coverage" %in% names(x))
+      cat("Continuous-model minimum coverage: ", format(100 * x$minimum_coverage, digits = digits, trim = TRUE), "%\n",
+          sep = "")
+  cat("Assumptions: ", x$assumptions, "\n", sep = "")
+  invisible(x)
 }
 
 #' Extract the confidence-interval table

@@ -38,24 +38,6 @@ mean_difference_ci <- function(x, y, conf = 0.95, var_equal = FALSE) {
   result
 }
 
-.bc_console_print <- function(x, digits) {
-  groups <- attr(x, "console_groups")
-  fmt <- function(v) format(v, digits = digits, trim = TRUE)
-  display <- groups
-  display$Average <- fmt(groups$Average)
-
-  cat("COMPARISON OF MEANS\n\n")
-  print(display, row.names = FALSE)
-  cat("\nDifference (", groups$Group[1L], " minus ", groups$Group[2L], "): ",
-      fmt(x$estimate), "\n", sep = "")
-  cat(fmt(100 * x$conf), "% confidence interval: [",
-      fmt(x$lower), ", ", fmt(x$upper), "]\n", sep = "")
-  cat("Method: ", x$method, "\n", sep = "")
-  cat("Assumptions: ", x$assumptions, "\n", sep = "")
-  cat("For technical details, use print(result, details = TRUE).\n")
-  invisible(x)
-}
-
 #' @export
 #' @noRd
 print.bambagana_comparison_test <- function(x, digits = 4L, details = FALSE, ...) {
@@ -71,7 +53,23 @@ print.bambagana_comparison_test <- function(x, digits = 4L, details = FALSE, ...
 print.bambagana_comparison_ci <- function(x, digits = 4L, details = FALSE, ...) {
   .bc_display_details(details)
   .bc_display_digits(digits)
-  if (details) NextMethod("print", digits = digits, ...)
-  else .bc_console_print(x, digits)
+  if (details) {
+    NextMethod("print", digits = digits, ...)
+    return(invisible(x))
+  }
+  groups <- attr(x, "console_groups")
+  fmt <- function(v) format(v, digits = digits, trim = TRUE)
+  display <- groups
+  display$Average <- fmt(groups$Average)
+
+  cat("COMPARISON OF MEANS\n\n")
+  print(display, row.names = FALSE)
+  cat("\nDifference (", groups$Group[1L], " minus ", groups$Group[2L], "): ",
+      fmt(x$estimate), "\n", sep = "")
+  cat(fmt(100 * x$conf), "% confidence interval: [",
+      fmt(x$lower), ", ", fmt(x$upper), "]\n", sep = "")
+  cat("Method: ", x$method, "\n", sep = "")
+  cat("Assumptions: ", x$assumptions, "\n", sep = "")
+  cat("For technical details, use print(result, details = TRUE).\n")
   invisible(x)
 }

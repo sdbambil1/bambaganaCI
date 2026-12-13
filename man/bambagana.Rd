@@ -44,9 +44,11 @@ bambagana_show() on the result to supply a separate threshold or omit
 a verdict.
 
 Use display = FALSE to suppress interface messages while retrieving results.
-Alternatively, suppressMessages() suppresses informational messages but
-retains warnings and errors. Explicit printing or automatic printing of a
-visible result at the R console is separate from interface messages.
+Alternatively, \code{suppressMessages()} suppresses informational messages but
+retains warnings and errors. The dispatcher itself writes no standard
+output. Assign the return value if using \code{display = FALSE} in a script.
+Explicit printing, \code{\link[=bambagana_show]{bambagana_show()}}, and auto-printing a visible result
+at the R prompt are separate from the dispatcher messages.
 }
 \examples{
 x <- c(65, 72, 68, 75, 70, 78, 74, 69, 73, 76)

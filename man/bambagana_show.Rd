@@ -27,8 +27,10 @@ bambagana_show(
 The original result, returned invisibly.
 }
 \description{
-Provides a consistent console display of statistical results
-without modifying the underlying object.
+Explicitly prints a statistical result to the console without modifying it.
+Use \code{capture.output()} to collect this display rather than printing it.
+Calculations do not call this display automatically. The \code{\link[=bambagana]{bambagana()}}
+dispatcher captures it and emits suppressible messages instead.
 }
 \details{
 Supports confidence intervals, hypothesis tests, linear models,

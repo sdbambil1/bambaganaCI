@@ -15,16 +15,17 @@ Description: Provides a common interface for descriptive statistics,
     Method-specific documentation describes assumptions and limitations.
     Tabular analysis workflows check a declared study design and return
     numerical results alongside a record of inputs and exclusions.
-    The bootstrap methods follow Efron (1979) <doi:10.1214/aos/1176344552>
-    and Efron and Tibshirani (1993) <doi:10.1007/978-1-4899-4541-9>.
-    Binomial interval methods follow Wilson (1927)
+    Bootstrap methods are described by Efron (1979)
+    <doi:10.1214/aos/1176344552> and Efron and Tibshirani (1993)
+    <doi:10.1007/978-1-4899-4541-9>.
+    Binomial intervals follow Wilson (1927)
     <doi:10.1080/01621459.1927.10502953> and Clopper and Pearson (1934)
-    <doi:10.1093/biomet/26.4.404>. For a comparison of binomial interval
-    methods, see Agresti and Coull (1998) <doi:10.1080/00031305.1998.10480550>.
-    For the score interval for independent proportions, see Newcombe (1998)
-    <doi:10.1002/(SICI)1097-0258(19980430)17:8%3C873::AID-SIM779%3E3.0.CO;2-I>. The conditional exact test for
-    paired binary data is described by Fay and Lumbard (2021)
-    <doi:10.1002/sim.8829>.
+    <doi:10.1093/biomet/26.4.404>; see Agresti and Coull (1998)
+    <doi:10.1080/00031305.1998.10480550> for a comparison.
+    The score interval for independent proportions follows Newcombe (1998)
+    <doi:10.1002/(SICI)1097-0258(19980430)17:8%3C873::AID-SIM779%3E3.0.CO;2-I>.
+    The conditional exact test for paired binary data is described by
+    Fay and Lumbard (2021) <doi:10.1002/sim.8829>.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
