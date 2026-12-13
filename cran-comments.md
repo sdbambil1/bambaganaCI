@@ -23,15 +23,17 @@ The release-readiness review also tightened formula-variable and residual-varian
 
 The README now puts installation and a runnable example first, indexes all 40 statistical functions by task, and links to the vignettes, release notes, source, tests and issue reporting.
 
+The README, package description, release notes, vignettes and help now use plain British English. A source comparison found no changes to executable R tokens apart from five display and assumption strings. The examples, DOI entries and `NAMESPACE` are unchanged.
+
 ## Check results
 
 - Source archive: `bambaganaCI_0.3.8.tar.gz`
-- Source commit: `87e8b10ed9f3493384c5efdf3d40675546b01e2a`
-- Tarball SHA-256: `9e999c1483c03c86784d3409c185b6cd0f40c91707943eeba511f5d208d3fc72`
-- [Exact archive and checksum manifest](https://github.com/sdbambil1/bambaganaCI/actions/runs/49071466671/artifacts/16658057053)
+- Source commit: `499dc3f0c7f71c0ea47e58a60a1b5117f38234f3`
+- Tarball SHA-256: `691a99c9d7498746ae8c6aaf2f4f394b23ec4c6a129f117fcbccfdfbcf4d42f9`
+- [Exact archive and checksum manifest](https://github.com/sdbambil1/bambaganaCI/actions/runs/49072506482/artifacts/16659255070)
 
-[Exact-archive CI](https://github.com/sdbambil1/bambaganaCI/actions/runs/49071466671) ran `R CMD check --as-cran --no-manual` on Linux, Windows and macOS with R 4.6.2, and Linux with R-devel (2026-12-11, r91059). It verified the same tarball checksum before and after each check. With remote incoming checks enabled, each platform reported **0 errors | 0 warnings | 1 note (New submission)**. The note is expected because the package is not on CRAN.
+[Exact-archive CI](https://github.com/sdbambil1/bambaganaCI/actions/runs/49072506482) ran `R CMD check --as-cran --no-manual` on Linux, Windows and macOS with R 4.6.2 and on Linux with R-devel. Each job verified the tarball checksum before and after checking. With remote incoming checks enabled, each platform reported **0 errors | 0 warnings | 1 note (New submission)**. This note is expected for a package not yet on CRAN.
 
-A full local `R CMD check --as-cran` of that exact archive on R 4.5.0 (Linux), including the PDF and HTML manuals, reported **Status: OK**. Remote incoming checks were performed in CI rather than the restricted local environment. The suite passed **125 tests and 1,032 assertions** on R 4.2.2 and R 4.5.0, including all 122 existing tests. Fresh installs verified the README example and the installed vignette. `devtools::document()` did not change `NAMESPACE`; all 47 public signatures and defaults were verified against the previous candidate. [Source and documentation CI](https://github.com/sdbambil1/bambaganaCI/actions/runs/49071466672) also passed.
+A full local `R CMD check --as-cran` of the same archive on R 4.5.0 (Linux), including the PDF and HTML manuals, reported **Status: OK**. Remote incoming checks were run in CI. All 125 tests and 1,032 assertions passed on R 4.2.2 and R 4.5.0. The [source and documentation checks](https://github.com/sdbambil1/bambaganaCI/actions/runs/49072506508) also passed.
 
-`cran-comments.md` is excluded by `.Rbuildignore` and was not packaged in the checked tarball. This record does not change the verified archive bytes.
+`cran-comments.md` is excluded by `.Rbuildignore` and is absent from the checked tarball.
