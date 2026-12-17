@@ -9,7 +9,7 @@ variance_ratio_test(x, y, ratio = 1, alternative = "two.sided", conf = 0.95)
 \arguments{
 \item{x}{Real numeric vector of finite observations.}
 
-\item{y}{Second real numeric vector; paired functions match observations by position.}
+\item{y}{Real numeric vector of observations from the second independent group.}
 
 \item{ratio}{Positive null variance ratio.}
 

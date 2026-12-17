@@ -111,6 +111,28 @@
          call. = FALSE)
 }
 
+# Affine normalisation preserves Pearson correlation and permits computation
+# when the original second moments would underflow or overflow.
+.bc_pearson_unit <- function(z) {
+  shifted <- z - (min(z) / 2 + max(z) / 2)
+  span <- max(abs(shifted))
+  list(values = shifted / span, span = span)
+}
+
+.bc_pearson_inputs <- function(x, y, ux = .bc_pearson_unit(x), uy = .bc_pearson_unit(y)) {
+  spans <- c(ux$span, uy$span)
+  n <- length(x)
+  lower <- sqrt(n * .Machine$double.xmin)
+  upper <- sqrt(.Machine$double.xmax / n) / 2
+  if (all(spans >= lower & spans <= upper)) return(list(x = x, y = y))
+  if (any(!is.finite(c(ux$values, uy$values))) ||
+      length(unique(ux$values)) != length(unique(x)) ||
+      length(unique(uy$values)) != length(unique(y)))
+    stop("Correlation rescaling would lose numerical distinctions between observations.",
+         call. = FALSE)
+  list(x = ux$values, y = uy$values)
+}
+
 .bc_correlation_data <- function(x, y, method, interval = FALSE) {
   if (method == "pearson") {
     minimum <- if (interval) 4L else 3L
@@ -123,27 +145,28 @@
   if (method == "pearson") {
     # Detect an affine relationship within rounding precision, even when
     # the computed correlation lands one unit below the numerical boundary.
-    unit <- function(z) {
-      z <- z - (min(z) / 2 + max(z) / 2)
-      z / max(abs(z))
-    }
-    ux <- unit(x); uy <- unit(y)
-    i <- which.max(abs(ux))
-    direction <- if (ux[i] * uy[i] < 0) -1 else 1
-    rho <- stats::cor(ux, uy)
+    ux <- .bc_pearson_unit(x)
+    uy <- .bc_pearson_unit(y)
+    u <- ux$values; v <- uy$values
+    i <- which.max(abs(u))
+    direction <- if (u[i] * v[i] < 0) -1 else 1
+    rho <- stats::cor(u, v)
     if (is.finite(rho) && (abs(rho) >= 1 ||
-        max(abs(ux - direction * uy)) <= 4 * .Machine$double.eps))
+        max(abs(u - direction * v)) <= 4 * .Machine$double.eps))
       stop("Pearson correlation reaches ", if (rho < 0) "-1" else "+1",
            " at numerical precision (perfect linear association). ",
            if (interval) "The Fisher-z interval is not informative at this boundary."
            else "The usual Pearson t statistic is not finite at this boundary.",
            call. = FALSE)
+    return(.bc_pearson_inputs(x, y, ux, uy))
   }
+  list(x = x, y = y)
 }
 
 #' Summarise a numeric sample
 #'
 #' @details Finite real observations; sample variance uses denominator n - 1. Missing values are rejected.
+#' If the variance of nonconstant observations is too small to represent, rescale the data.
 #' @param x Real numeric vector of finite observations.
 #' @return A one-row data frame with sample size, mean, median, SD, variance, extrema and quartiles.
 #' @examples
@@ -154,6 +177,8 @@ describe_numeric <- function(x) {
   x <- .bc_vector(x, "x")
   v <- stats::var(x); s <- stats::sd(x)
   if (any(!is.finite(c(mean(x), v, s)))) stop("Summary overflow; rescale your data.")
+  if (v == 0 && any(x != x[1L]))
+    stop("Sample variance underflow; rescale your data.", call. = FALSE)
   data.frame(n = length(x), mean = mean(x), median = stats::median(x),
     sd = s, variance = v, minimum = min(x), maximum = max(x),
     q1 = unname(stats::quantile(x, .25)), q3 = unname(stats::quantile(x, .75)))
@@ -225,6 +250,7 @@ ci_contains <- function(lower, upper, value) {
 #' Confidence interval for a mean with known standard deviation
 #'
 #' @details sigma must be the known population SD, not an estimated sample SD.
+#' Centre or rescale the data if distinct limits cannot be represented.
 #' @param x Real numeric vector of finite observations.
 #' @param sigma Known positive population standard deviation.
 #' @param conf Confidence level strictly between zero and one.
@@ -237,10 +263,15 @@ ci_contains <- function(lower, upper, value) {
 #' @export
 mean_z_ci <- function(x, sigma, conf = 0.95) {
   x <- .bc_vector(x, "x"); .bc_scalar(sigma, "sigma", positive = TRUE); .bc_conf(conf)
-  margin <- stats::qnorm((1 - conf) / 2, lower.tail = FALSE) * sigma / sqrt(length(x))
-  endpoints <- mean(x) + c(-margin, margin)
+  centre <- mean(x)
+  critical <- stats::qnorm((1 - conf) / 2, lower.tail = FALSE)
+  margin <- sigma * (critical / sqrt(length(x)))
+  endpoints <- centre + c(-margin, margin)
   if (any(!is.finite(endpoints))) stop("Interval overflow; rescale x and sigma.")
-  .bc_ci(mean(x), endpoints, conf, "known-sigma z",
+  if (margin <= 0 || endpoints[1L] >= centre || endpoints[2L] <= centre)
+    stop("The known-sigma interval cannot be represented accurately at this scale; centre x or rescale x and sigma.",
+         call. = FALSE)
+  .bc_ci(centre, endpoints, conf, "known-sigma z",
     "Exact for independent normal observations with known positive population SD; otherwise approximate.",
     context = c("Sample size" = length(x)), parameter = "mean")
 }
@@ -347,7 +378,7 @@ proportion_ci <- function(successes, trials, conf = 0.95, method = c("wilson", "
 #' small groups, strong skew or outliers can make either t interval unreliable.
 #' Pooled t inference is exact under normal sampling with equal positive variances.
 #' @param x Real numeric vector of finite observations.
-#' @param y Second real numeric vector; paired functions match observations by position.
+#' @param y Real numeric vector of observations from the second independent group.
 #' @param conf Confidence level strictly between zero and one.
 #' @param var_equal Logical; assume equal variances for pooled t inference.
 #' @return A one-row `bambagana_interval` table for mean(x) minus mean(y), with both group sizes in its display context.
@@ -446,7 +477,7 @@ proportion_difference_ci <- function(successes1, trials1, successes2, trials2,
 #'
 #' @details Variance(x) divided by variance(y); exact F inference under independent normal sampling.
 #' @param x Real numeric vector of finite observations.
-#' @param y Second real numeric vector; paired functions match observations by position.
+#' @param y Real numeric vector of observations from the second independent group.
 #' @param conf Confidence level strictly between zero and one.
 #' @return A one-row `bambagana_interval` table for variance(x) divided by variance(y).
 #' Columns include `estimate`, `lower`, `upper`, `conf`, `method` and
@@ -514,7 +545,7 @@ paired_mean_test <- function(x, y, mu = 0, alternative = "two.sided", conf = 0.9
 #' groups, strong skew or outliers can make the t approximation unreliable.
 #' The pooled test is exact for normal groups with equal positive variances.
 #' @param x Real numeric vector of finite observations.
-#' @param y Second real numeric vector; paired functions match observations by position.
+#' @param y Real numeric vector of observations from the second independent group.
 #' @param mu Hypothesised mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param conf Confidence level strictly between zero and one.
@@ -604,7 +635,7 @@ variance_test <- function(x, sigma2 = 1, alternative = c("two.sided", "less", "g
 #'
 #' @details Exact F test for a variance ratio under independent normal groups with positive variances.
 #' @param x Real numeric vector of finite observations.
-#' @param y Second real numeric vector; paired functions match observations by position.
+#' @param y Real numeric vector of observations from the second independent group.
 #' @param ratio Positive null variance ratio.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
 #' @param conf Confidence level strictly between zero and one.
@@ -643,7 +674,8 @@ variance_ratio_test <- function(x, y, ratio = 1, alternative = "two.sided", conf
 #' @export
 correlation_test <- function(x, y, method = c("pearson", "spearman", "kendall"), alternative = "two.sided", conf = 0.95) {
   .bc_conf(conf); method <- match.arg(method)
-  .bc_correlation_data(x, y, method)
+  data <- .bc_correlation_data(x, y, method)
+  x <- data$x; y <- data$y
   .bc_test_result(stats::cor.test(x, y, method = method, alternative = alternative, conf.level = conf),
                   "Correlation inference")
 }
@@ -697,7 +729,7 @@ sign_test <- function(x, mu = 0, alternative = "two.sided", conf = 0.95) {
 #' @param x Real numeric vector of finite observations.
 #' @param mu Hypothesised mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
-#' @param exact NULL for R default, or logical requesting exact rank-test calculations where supported.
+#' @param exact NULL uses the R default. With ties, exact calculations depend on the R version: R 4.6.0 added conditional exact inference with ties.
 #' @return An `htest` with signed-rank statistic and p-value for one sample.
 #' @examples
 #' wilcoxon_one_test(1:10, mu = 5)
@@ -715,10 +747,10 @@ wilcoxon_one_test <- function(x, mu = 0, alternative = "two.sided", exact = NULL
 #'
 #' @details Rank-sum test for independent groups. A location-shift or median interpretation requires additional distributional assumptions, such as common shape.
 #' @param x Real numeric vector of finite observations.
-#' @param y Second real numeric vector; paired functions match observations by position.
+#' @param y Real numeric vector of observations from the second independent group.
 #' @param mu Hypothesised mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
-#' @param exact NULL for R default, or logical requesting exact rank-test calculations where supported.
+#' @param exact NULL uses the R default. With ties, exact calculations depend on the R version: R 4.6.0 added conditional exact inference with ties.
 #' @return An `htest` with rank-sum statistic and p-value for independent groups.
 #' @examples
 #' wilcoxon_two_test(1:10, 13:24)
@@ -740,7 +772,7 @@ wilcoxon_two_test <- function(x, y, mu = 0, alternative = "two.sided", exact = N
 #' @param y Second real numeric vector; paired functions match observations by position.
 #' @param mu Hypothesised mean, location, or difference, as specified in Details.
 #' @param alternative Alternative hypothesis accepted by the delegated R test.
-#' @param exact NULL for R default, or logical requesting exact rank-test calculations where supported.
+#' @param exact NULL uses the R default. With ties, exact calculations depend on the R version: R 4.6.0 added conditional exact inference with ties.
 #' @return An `htest` with signed-rank statistic and p-value for the position-matched differences.
 #' @examples
 #' wilcoxon_paired_test(1:10, 2 * (1:10))
@@ -787,7 +819,12 @@ covariance_estimate <- function(x, y) {
 #' @export
 correlation_estimate <- function(x, y, method = c("pearson", "spearman", "kendall")) {
   .bc_pair(x, y); method <- match.arg(method)
-  if (stats::sd(x) == 0 || stats::sd(y) == 0) stop("Correlation is undefined for a constant variable.")
+  if (all(x == x[1L]) || all(y == y[1L]))
+    stop("Correlation is undefined for a constant variable.", call. = FALSE)
+  if (method == "pearson") {
+    data <- .bc_pearson_inputs(x, y)
+    x <- data$x; y <- data$y
+  }
   a <- stats::cor(x, y, method = method)
   if (!is.finite(a)) stop("Correlation numerical failure; rescale observations.")
   a
@@ -812,7 +849,8 @@ correlation_estimate <- function(x, y, method = c("pearson", "spearman", "kendal
 #' @export
 correlation_ci <- function(x, y, conf = 0.95) {
   .bc_conf(conf)
-  .bc_correlation_data(x, y, "pearson", interval = TRUE)
+  data <- .bc_correlation_data(x, y, "pearson", interval = TRUE)
+  x <- data$x; y <- data$y
   a <- .bc_test_result(stats::cor.test(x, y, conf.level = conf, method = "pearson"),
                        "Pearson correlation interval")
   .bc_ci(a$estimate, a$conf.int, conf, "Fisher-z Pearson correlation",

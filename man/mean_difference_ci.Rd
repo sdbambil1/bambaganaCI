@@ -9,7 +9,7 @@ mean_difference_ci(x, y, conf = 0.95, var_equal = FALSE)
 \arguments{
 \item{x}{Real numeric vector of finite observations.}
 
-\item{y}{Second real numeric vector; paired functions match observations by position.}
+\item{y}{Real numeric vector of observations from the second independent group.}
 
 \item{conf}{Confidence level strictly between zero and one.}
 

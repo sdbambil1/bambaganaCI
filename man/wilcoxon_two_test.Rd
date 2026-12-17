@@ -9,13 +9,13 @@ wilcoxon_two_test(x, y, mu = 0, alternative = "two.sided", exact = NULL)
 \arguments{
 \item{x}{Real numeric vector of finite observations.}
 
-\item{y}{Second real numeric vector; paired functions match observations by position.}
+\item{y}{Real numeric vector of observations from the second independent group.}
 
 \item{mu}{Hypothesised mean, location, or difference, as specified in Details.}
 
 \item{alternative}{Alternative hypothesis accepted by the delegated R test.}
 
-\item{exact}{NULL for R default, or logical requesting exact rank-test calculations where supported.}
+\item{exact}{NULL uses the R default. With ties, exact calculations depend on the R version: R 4.6.0 added conditional exact inference with ties.}
 }
 \value{
 An \code{htest} with rank-sum statistic and p-value for independent groups.

@@ -93,9 +93,20 @@ bambagana_show <- function(result, details = FALSE,
     return(invisible(print.bambagana_interval(result, digits)))
   }
 
+  is_aov <- inherits(result, "aov")
+  is_one_way <- FALSE
+  if (is_aov) {
+    trm <- stats::terms(result)
+    classes <- attr(trm, "dataClasses", exact = TRUE)
+    is_one_way <- length(attr(trm, "term.labels", exact = TRUE)) == 1L &&
+      isTRUE(attr(trm, "intercept", exact = TRUE) == 1L) &&
+      length(classes) == 2L &&
+      classes[[2L]] %in% c("factor", "ordered", "character", "logical")
+  }
+
   if (is.null(title)) {
-    title <- if (inherits(result, "aov")) {
-      "One-way ANOVA"
+    title <- if (is_aov) {
+      if (is_one_way) "One-way ANOVA" else "Analysis of variance by model term"
     } else if (inherits(result, "lm")) {
       "Linear regression"
     } else if (inherits(result, "htest")) {
@@ -160,6 +171,11 @@ bambagana_show <- function(result, details = FALSE,
     )
 
     .bc_show_table(values)
+
+    if (!is_one_way) {
+      cat("\nThe table reports tests by model term, not a one-way comparison of means.\n")
+      return(invisible(result))
+    }
 
     p <- tab[["Pr(>F)"]][1L]
 
@@ -290,6 +306,18 @@ bambagana_show <- function(result, details = FALSE,
 
     field("P-value", p_value(result$p.value))
     field("Method", result$method)
+
+    if (sign_test) {
+      field("Null hypothesis", "Positive and negative signs are equally likely among non-ties.")
+    } else if (grepl("Wilcoxon.*signed rank", result$method, ignore.case = TRUE)) {
+      field("Location inference", "Assumes symmetric deviations, using within-pair differences for paired data.")
+    } else if (grepl("Wilcoxon.*rank sum", result$method, ignore.case = TRUE)) {
+      field("Location inference", "Independent groups; a median comparison needs a common-shape shift model.")
+    } else if (identical(result$method, "Normal-model chi-square variance test")) {
+      field("Test target", "Population variance; exact under independent normal sampling.")
+    } else if (identical(result$method, "F test to compare two variances")) {
+      field("Test target", "Ratio of population variances; exact for independent normal groups.")
+    }
 
     if (!is.null(alpha) && is.finite(result$p.value)) {
       cat("\nConclusion: ")
