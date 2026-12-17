@@ -4,7 +4,7 @@ Version: 0.3.9
 Authors@R: c(
     person("Silas", "Bambil", , "sdbambil98@gmail.com", role = c("aut", "cre", "cph")),
     person("Yasmeen", "Babagana", email = "ybabagana1@student.gsu.edu", role = c("aut", "cph")),
-    person("Shudeshna", "Nandy", email = "nandyshudeshna2208@gmail.com", role = "aut")
+    person("Shudeshna", "Nandy", email = "nandyshudeshna2208@gmail.com", role = c("aut", "cph"))
   )
 Description: Provides an R interface for descriptive statistics, confidence
     intervals, hypothesis tests, measures of association, linear-model inference,
